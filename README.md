@@ -6,10 +6,10 @@ Browser-based physics practice sims. Static HTML, no dependencies.
 - `sims/<name>/<name>.html` – each sim (served at `/<name>/`)
 - `bash build.sh` – builds everything into `dist/`
 
-## Cloudflare Pages
+## Cloudflare (Workers, Connect to Git)
 
 - Build command: `bash build.sh`
-- Build output directory: `dist`
+- Deploy command: `npx wrangler deploy` (reads `wrangler.jsonc`, which serves `dist/` as static assets)
 
 ## Adding a sim
 

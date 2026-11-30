@@ -1,0 +1,10 @@
+// Cloudflare Workers static-assets config. Cloudflare runs "bash build.sh" (builds dist/), then "npx wrangler deploy".
+{
+  "name": "physics-sims",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}
