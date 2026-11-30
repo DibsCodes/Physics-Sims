@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physics Sims</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root {
+  --paper: #F7FAF8; --grid-minor: #DCE7EE; --grid-major: #B9CCD8;
+  --ink: #0F2E38; --ink-soft: #4A656D; --accent: #D9501F; --accent-deep: #9C3510; --accent-ink: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #0B181D; --grid-minor: #15282F; --grid-major: #21404A;
+    --ink: #DCE8E9; --ink-soft: #8FA8AE; --accent: #F07041; --accent-deep: #A8441D; --accent-ink: #1B0D07; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0; color: var(--ink); font: 16px/1.5 "IBM Plex Sans", system-ui, sans-serif;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+  background-position: -1px -1px;
+}
+main { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 40px 16px; text-align: center; }
+h1 { margin: 0; font: 800 clamp(2.6rem, 9vw, 4.5rem)/.95 "Barlow Condensed", "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: .02em; }
+p { margin: 0; max-width: 32em; color: var(--ink-soft); }
+.sims { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 14px; width: min(360px, 100%); }
+.sims a {
+  display: block; padding: 14px 20px; border-radius: 12px; text-decoration: none;
+  background: var(--accent); color: var(--accent-ink); border: 2px solid var(--accent-deep); box-shadow: 0 4px 0 var(--accent-deep);
+  font: 800 1.5rem/1.1 "Barlow Condensed", "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: .06em;
+  transition: transform .08s, box-shadow .08s;
+}
+.sims a:hover { background: color-mix(in srgb, var(--accent) 90%, var(--ink)); }
+.sims a:active { transform: translateY(4px); box-shadow: 0 0 0 var(--accent-deep); }
+.sims a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Physics Sims</h1>
+  <p>Interactive physics practice. Pick a sim to start.</p>
+  <ul class="sims">
+    <li><a href="river-crossing/">River Crossing</a></li>
+  </ul>
+</main>
+</body>
+</html>

@@ -1,0 +1,1348 @@
+<title>River Crossing Gauntlet</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one screen, no page scroll. HUD bar on top; the river fills the left, the cockpit (mission, chart helper, controls) sits on the right.
+   Phones stack river over cockpit. The popup is positioned inside the play area (not the window) so it works in fixed-height embeds. */
+:root {
+  --paper: #E8EEEB; --panel: #F7FAF8; --ink: #0F2E38; --ink-soft: #4A656D; --rule: #C3D1CD;
+  --water: #5B9CAB; --water-deep: #3B7A8A; --foam: #F4FBFC; --sand: #D8CA9B; --grass: #9AB37E;
+  --wood: #8A6440; --rock: #7F8788;
+  --buoy: #D9501F; --buoy-ink: #FFFFFF; --buoy-deep: #9C3510;
+  --vec-boat: #1E4FB5; --vec-current: #A85206; --vec-result: #0E7A4C;
+  --good: #137A4A; --bad: #BB3226; --good-bg: #DDF1E6; --bad-bg: #F8E0DC;
+  --hud-bg: #0F2E38; --hud-ink: #E8EEEB; --hud-accent: #5BD69F;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0B181D; --panel: #12242A; --ink: #DCE8E9; --ink-soft: #8FA8AE; --rule: #26424B;
+  --water: #1E5463; --water-deep: #133C47; --foam: #CFE7EC; --sand: #5A523C; --grass: #33462E;
+  --wood: #7A5A3A; --rock: #5E696B;
+  --buoy: #F07041; --buoy-ink: #1B0D07; --buoy-deep: #A8441D;
+  --vec-boat: #93B4FF; --vec-current: #F4B253; --vec-result: #5BD69F;
+  --good: #5BD69F; --bad: #FF7D70; --good-bg: #123A2A; --bad-bg: #44201C;
+  --hud-bg: #06110F; --hud-ink: #DCE8E9; --hud-accent: #5BD69F; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --paper: #0B181D; --panel: #12242A; --ink: #DCE8E9; --ink-soft: #8FA8AE; --rule: #26424B;
+  --water: #1E5463; --water-deep: #133C47; --foam: #CFE7EC; --sand: #5A523C; --grass: #33462E;
+  --wood: #7A5A3A; --rock: #5E696B;
+  --buoy: #F07041; --buoy-ink: #1B0D07; --buoy-deep: #A8441D;
+  --vec-boat: #93B4FF; --vec-current: #F4B253; --vec-result: #5BD69F;
+  --good: #5BD69F; --bad: #FF7D70; --good-bg: #123A2A; --bad-bg: #44201C;
+  --hud-bg: #06110F; --hud-ink: #DCE8E9; --hud-accent: #5BD69F; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 50; background: var(--hud-bg); }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+button { font: inherit; }
+.app { display: flex; flex-direction: column; height: 100vh; height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); min-height: 500px; }
+.label { font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--ink-soft); }
+
+/* ---------- HUD ---------- */
+.hud-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; min-height: 58px;
+  padding: 6px max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px)); background: var(--hud-bg); color: var(--hud-ink); }
+.brand { font: 800 1.35rem/1 var(--font-display); letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.brand span { color: var(--buoy); }
+.hud { display: flex; align-items: center; gap: 26px; }
+.hud-cell { display: grid; gap: 2px; position: relative; }
+.hud-cell .label { color: color-mix(in srgb, var(--hud-ink) 62%, transparent); font-size: .6rem; }
+.hud-num { font: 700 1.65rem/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.bonus-wrap { display: flex; align-items: center; gap: 8px; }
+.bonus-bar { width: 120px; height: 9px; border-radius: 99px; background: color-mix(in srgb, var(--hud-ink) 16%, transparent); overflow: hidden; }
+.bonus-bar i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--hud-accent); transition: background .3s; }
+.bonus-bar.low i { background: var(--buoy); }
+.bonus-num { font: 700 1.1rem/1 var(--font-display); color: var(--hud-accent); font-variant-numeric: tabular-nums; min-width: 3.2em; }
+.bonus-num.low { color: var(--buoy); }
+.score-pop { position: absolute; left: 100%; top: 2px; margin-left: 6px; font: 800 1.2rem/1 var(--font-display); color: var(--hud-accent); white-space: nowrap; pointer-events: none; animation: rise 1.6s ease-out forwards; }
+@keyframes rise { 0% { opacity: 0; transform: translateY(8px) scale(.8); } 15% { opacity: 1; transform: translateY(0) scale(1.15); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
+.rings { display: flex; gap: 6px; }
+.ring { --hole: var(--hud-bg); width: 22px; height: 22px; border-radius: 50%; position: relative; flex: none;
+  background: conic-gradient(var(--buoy) 0 12.5%, var(--foam) 0 25%, var(--buoy) 0 37.5%, var(--foam) 0 50%, var(--buoy) 0 62.5%, var(--foam) 0 75%, var(--buoy) 0 87.5%, var(--foam) 0); }
+.ring::after { content: ""; position: absolute; inset: 29%; border-radius: 50%; background: var(--hole); }
+.ring.lost { filter: grayscale(1); opacity: .22; }
+.ring.hud-lose { animation: hudLose 1.4s ease-in forwards; }
+@keyframes hudLose { 0%,40% { filter: none; opacity: 1; transform: none; } 10% { transform: scale(1.4) rotate(-18deg); } 20% { transform: scale(1.4) rotate(16deg); } 30% { transform: scale(1.3) rotate(-10deg); } 100% { filter: grayscale(1); opacity: .22; transform: rotate(360deg); } }
+
+/* ---------- Shared ---------- */
+.screens { flex: 1; min-height: 0; position: relative; }
+.screen { height: 100%; overflow: auto; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.btn { font: 600 .95rem/1.2 var(--font-body); padding: 9px 16px; border-radius: 10px; border: 2px solid var(--ink); background: var(--panel); color: var(--ink); cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink); transition: transform .08s, box-shadow .08s; }
+.btn:hover { background: color-mix(in srgb, var(--ink) 7%, var(--panel)); }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+.btn-go { background: var(--buoy); border-color: var(--buoy-deep); color: var(--buoy-ink); box-shadow: 0 4px 0 var(--buoy-deep);
+  font: 800 1.45rem/1 var(--font-display); text-transform: uppercase; letter-spacing: .08em; padding: 12px 22px; }
+.btn-go:hover { background: color-mix(in srgb, var(--buoy) 90%, var(--ink)); }
+.btn-go:active:not(:disabled) { box-shadow: 0 0 0 var(--buoy-deep); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:focus-visible, input:focus-visible, summary:focus-visible, .tab:focus-visible, .x:focus-visible { outline: 3px solid var(--vec-boat); outline-offset: 2px; }
+input[type="text"], input[type="number"], input[type="date"] { font: 500 1rem var(--font-mono); padding: 7px 9px; border: 1.5px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); min-width: 0; }
+.hint { font-size: .82rem; color: var(--ink-soft); margin: 0; }
+.error { color: var(--bad); font-size: .85rem; margin: 0; }
+.error:empty { display: none; }
+
+/* ---------- Start ---------- */
+.start-inner { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 18px max(16px, env(safe-area-inset-right, 0px)) 18px max(16px, env(safe-area-inset-left, 0px)); text-align: center; }
+.hero-art { width: min(640px, 100%); height: auto; display: block; border-radius: 14px; }
+.display { font: 800 clamp(2.4rem, 6.2vw, 4.4rem)/.9 var(--font-display); text-transform: uppercase; letter-spacing: .01em; }
+.display span { color: var(--buoy); }
+.tagline { margin: 0; font-size: 1.05rem; color: var(--ink-soft); }
+.btn-xl { font-size: 2rem; padding: 14px 56px; border-radius: 14px; box-shadow: 0 6px 0 var(--buoy-deep); }
+.best-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.best-row:empty { display: none; }
+.badge { font: 600 .82rem var(--font-mono); padding: 4px 10px; border-radius: 99px; background: var(--panel); border: 1px solid var(--rule); }
+.how { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: min(820px, 100%); text-align: left; }
+.how li { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 10px 12px; display: grid; gap: 3px; align-content: start; }
+.how b { font: 800 1.15rem/1 var(--font-display); text-transform: uppercase; letter-spacing: .05em; display: flex; align-items: center; gap: 8px; }
+.how b i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--buoy); color: var(--buoy-ink); font-size: .85rem; }
+.how span { font-size: .86rem; color: var(--ink-soft); }
+.teacher { width: min(820px, 100%); text-align: left; padding: 8px 14px; }
+.teacher summary { cursor: pointer; font-weight: 600; font-size: .88rem; color: var(--ink-soft); }
+.teacher-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 10px; align-items: end; }
+.teacher-grid label { display: grid; gap: 3px; font-size: .8rem; font-weight: 700; }
+#verifyOut { margin: 8px 0 2px; font-weight: 700; }
+#verifyOut:empty { display: none; }
+.svg-bank { fill: var(--grass); } .svg-sand { fill: var(--sand); } .svg-water { fill: var(--water); } .svg-wood { fill: var(--wood); }
+.svg-flow { stroke: var(--foam); stroke-width: 2; opacity: .5; stroke-dasharray: 18 46; animation: flow 2.4s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -64; } }
+.svg-path { stroke: var(--foam); stroke-width: 2; stroke-dasharray: 3 6; fill: none; }
+.svg-boat { fill: var(--panel); stroke: var(--ink); stroke-width: 1.5; }
+.svg-buoy { fill: var(--buoy); }
+.svg-vb { stroke: var(--vec-boat); stroke-width: 4; } .svg-vc { stroke: var(--vec-current); stroke-width: 4; } .svg-vr { stroke: var(--vec-result); stroke-width: 4; stroke-dasharray: 8 5; }
+.mk-boat { fill: var(--vec-boat); } .mk-cur { fill: var(--vec-current); } .mk-res { fill: var(--vec-result); }
+.bob { animation: bob 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes bob { 50% { transform: translateY(-3px) rotate(-2deg); } }
+
+/* ---------- Play ---------- */
+#screenPlay { position: relative; overflow: hidden; }
+.play { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 356px; gap: 12px;
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); }
+.stage { position: relative; display: flex; flex-direction: column; min-height: 0; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+#river { display: block; flex: 1 1 auto; min-height: 0; width: 100%; }
+.legend { flex: none; display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 6px 12px; border-top: 1px solid var(--rule); font-size: .78rem; color: var(--ink-soft); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend em { font-style: normal; }
+.legend i { width: 20px; height: 4px; border-radius: 2px; display: inline-block; }
+.side { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+.mission { display: grid; gap: 8px; }
+.m-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lv-badge { font: 800 .95rem/1 var(--font-display); letter-spacing: .06em; text-transform: uppercase; background: var(--ink); color: var(--paper); padding: 4px 8px; border-radius: 6px; }
+.m-type { font: 700 .95rem/1 var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: var(--buoy); }
+.m-tier { margin-left: auto; font-size: .7rem; color: var(--ink-soft); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+.goal { font: 600 1.3rem/1.15 var(--font-display); }
+.goal b { color: var(--buoy); font-weight: 700; white-space: nowrap; }
+.m-sub { font-size: .85rem; color: var(--ink-soft); margin: -2px 0 0; }
+.m-sub:empty { display: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: baseline; gap: 5px; font: 500 .86rem var(--font-mono); padding: 3px 8px; border-radius: 7px; background: var(--paper); border: 1px solid var(--rule); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chip small { font: 600 .72rem var(--font-body); color: var(--ink-soft); }
+.chip.lock { border-color: var(--ink); }
+.chip svg { width: 11px; height: 11px; align-self: center; fill: currentColor; }
+
+.controls { display: grid; gap: 10px; margin-top: auto; }
+.field-row { display: grid; gap: 4px; }
+.field-row label { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: .88rem; }
+.sym { font: 700 1rem var(--font-mono); color: var(--vec-boat); }
+.lock-tag { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: .66rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.lock-tag svg { width: 11px; height: 11px; fill: currentColor; }
+.input-row { display: flex; align-items: center; gap: 8px; }
+.input-row input[type="number"] { width: 6.4em; flex: none; font-size: 1.05rem; font-weight: 600; }
+.input-row input[type="range"] { flex: 1; min-width: 0; accent-color: var(--vec-boat); }
+.unit { font-family: var(--font-mono); color: var(--ink-soft); flex: none; font-size: .9rem; width: 2.2em; }
+.field-row.locked input { opacity: .6; }
+.launch-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.btn-chart { display: grid; gap: 1px; justify-items: start; padding: 7px 12px; font-size: .88rem; line-height: 1.15; }
+.btn-chart small { font-size: .7rem; font-weight: 600; color: var(--bad); }
+.btn-chart.used small { color: var(--ink-soft); }
+.btn-chart[aria-expanded="true"] { background: var(--ink); color: var(--paper); }
+.btn-chart[aria-expanded="true"] small { color: inherit; opacity: .8; }
+
+/* Chart helper */
+.chart { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 6px 20px; align-items: start; padding: 10px 14px 12px; background: var(--panel); border-top: 3px solid var(--vec-boat); }
+.chart-info { display: grid; gap: 7px; align-content: start; }
+.stage.charting .legend { display: none; }
+.chart-head { display: flex; align-items: center; gap: 8px; }
+.chart-title { font: 800 1.05rem/1 var(--font-display); text-transform: uppercase; letter-spacing: .06em; }
+.cost { font-size: .7rem; font-weight: 700; color: var(--bad); }
+.x { margin-left: auto; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; font-size: 1.1rem; line-height: 1; }
+.chart-tabs { display: flex; gap: 6px; }
+.chart-tabs:empty { display: none; }
+.tab { flex: 1; font: 600 .8rem/1.2 var(--font-body); padding: 5px 8px; border-radius: 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink-soft); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.chart-when { font-size: .8rem; color: var(--ink-soft); margin: 0; }
+/* Mirrors the class chart: x column | d v t labels down the middle | y column */
+.chart-grid { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.chart-grid th, .chart-grid td { padding: 4px 8px; }
+.chart-grid thead th { font: 700 1.2rem/1 var(--font-mono); color: var(--ink); text-align: center; border-bottom: 2px solid var(--vec-boat); padding-bottom: 5px; }
+.chart-grid thead th small { display: block; font: 500 .64rem var(--font-body); color: var(--ink-soft); margin-top: 2px; }
+.chart-grid .mid { width: 52px; text-align: center; font: 700 1.1rem/1 var(--font-mono); color: var(--ink); border-left: 2px solid var(--vec-boat); border-right: 2px solid var(--vec-boat); }
+.chart-grid tbody .mid small { display: block; font: 500 .62rem var(--font-body); color: var(--ink-soft); }
+.chart-grid input { width: 100%; text-align: center; font-weight: 600; transition: background .2s, border-color .2s; }
+.chart-grid input.ok { border-color: var(--good); background: var(--good-bg); color: var(--good); }
+.chart-grid input.bad { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); animation: nope .3s; }
+.chart-grid input.free { border-style: dashed; border-color: var(--ink-soft); }
+@keyframes nope { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.chart-key { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .72rem; color: var(--ink-soft); margin: 0; }
+.chart-key span { display: inline-flex; align-items: center; gap: 5px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid; display: inline-block; }
+.sw.ok { border-color: var(--good); background: var(--good-bg); } .sw.bad { border-color: var(--bad); background: var(--bad-bg); } .sw.free { border-style: dashed; border-color: var(--ink-soft); }
+
+/* Popup (inside the play area) */
+.pop-layer { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; overflow: auto;
+  background: color-mix(in srgb, var(--hud-bg) 50%, transparent); animation: fade .2s ease-out; }
+@keyframes fade { from { opacity: 0; } }
+.pop-card { position: relative; width: min(410px, 100%); background: var(--panel); border-radius: 18px; border: 2px solid var(--ink); padding: 18px 20px 20px; text-align: center;
+  box-shadow: 0 7px 0 var(--ink), 0 24px 60px rgba(0,0,0,.35); display: grid; gap: 10px; animation: popIn .45s cubic-bezier(.2, 1.5, .4, 1); outline: none; }
+@keyframes popIn { from { transform: scale(.6) translateY(30px); opacity: 0; } }
+.pop-card.win { border-color: var(--good); box-shadow: 0 7px 0 var(--good), 0 24px 60px rgba(0,0,0,.35); }
+.pop-card.lose { border-color: var(--bad); box-shadow: 0 7px 0 var(--bad), 0 24px 60px rgba(0,0,0,.35); }
+.pop-kicker { font: 700 .8rem/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
+.pop-title { font: 800 2.3rem/.95 var(--font-display); text-transform: uppercase; letter-spacing: .02em; }
+.win .pop-title { color: var(--good); } .lose .pop-title { color: var(--bad); }
+.pop-points { font: 800 3.6rem/1 var(--font-display); color: var(--good); font-variant-numeric: tabular-nums; }
+.pop-points small { font-size: 1.3rem; margin-left: 4px; }
+.pop-off { font: 800 2.6rem/1 var(--font-display); color: var(--bad); font-variant-numeric: tabular-nums; }
+.pop-off small { display: block; font: 700 .72rem/1.3 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
+.breakdown, .pop-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; text-align: left; font-size: .88rem; }
+.breakdown li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px dashed var(--rule); }
+.breakdown li span:last-child { font-family: var(--font-mono); font-weight: 600; }
+.breakdown .minus span:last-child { color: var(--bad); }
+.breakdown .total { border-bottom: 0; font-weight: 700; }
+.pop-checks li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; align-items: start; }
+.pop-checks .mk { font-weight: 800; }
+.pop-checks .ok .mk { color: var(--good); } .pop-checks .bad .mk { color: var(--bad); }
+.pop-checks .num { font-family: var(--font-mono); font-size: .84rem; }
+.pop-rings { display: flex; justify-content: center; gap: 14px; padding: 6px 0 2px; }
+.slot { position: relative; width: 38px; height: 38px; }
+.slot .ring { --hole: var(--panel); width: 38px; height: 38px; position: absolute; inset: 0; box-shadow: 0 0 0 1.5px var(--ink); }
+.slot .ring::after { box-shadow: 0 0 0 1.5px var(--ink); }
+.slot .ghost { filter: grayscale(1); opacity: .22; }
+.slot .sinking { animation: ringLose 1.5s .35s cubic-bezier(.5, 0, .7, .4) forwards; }
+.slot .splash { position: absolute; left: -10px; right: -10px; top: 70%; height: 16px; border-radius: 50%; border: 2px solid var(--water); opacity: 0; animation: splash .7s 1.45s ease-out forwards; }
+@keyframes ringLose {
+  0% { transform: none; }
+  10% { transform: scale(1.35) rotate(-16deg); }
+  20% { transform: scale(1.35) rotate(14deg); }
+  30% { transform: scale(1.3) rotate(-10deg); }
+  45% { transform: translateY(-14px) scale(1.15) rotate(40deg); opacity: 1; }
+  100% { transform: translateY(46px) scale(.35) rotate(420deg); opacity: 0; }
+}
+@keyframes splash { 0% { opacity: .9; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.6); } }
+.pop-note { margin: 0; font-size: .88rem; color: var(--ink-soft); }
+.pop-card .btn-go { width: 100%; margin-top: 4px; }
+.confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 31; }
+.confetti i { position: absolute; left: 50%; top: 42%; width: 9px; height: 14px; border-radius: 2px; opacity: 0;
+  animation: burst 1.6s cubic-bezier(.15, .7, .4, 1) forwards; animation-delay: var(--d); }
+@keyframes burst { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
+
+/* ---------- End ---------- */
+.end-inner { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 14px; align-content: center; max-width: 1180px; margin: 0 auto;
+  padding: 14px max(16px, env(safe-area-inset-right, 0px)) 14px max(16px, env(safe-area-inset-left, 0px)); }
+.end-main { display: grid; gap: 12px; padding: 18px 20px; }
+.end-big { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.end-big div { display: grid; gap: 2px; }
+.end-big b { font: 800 clamp(2.8rem, 6vw, 4.4rem)/.9 var(--font-display); font-variant-numeric: tabular-nums; }
+.end-big .score b { color: var(--buoy); }
+.run-line { font-weight: 600; }
+.stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.stat { display: grid; gap: 1px; background: var(--paper); border-radius: 8px; padding: 6px 8px; }
+.stat b { font: 600 1.05rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.stat .label { font-size: .58rem; }
+.code-box { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 10px 12px; border: 2px dashed var(--ink-soft); border-radius: 10px; }
+.code { font: 600 1.5rem var(--font-mono); letter-spacing: .06em; }
+.copy-src { width: 100%; font: .8rem var(--font-mono); padding: 7px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); resize: none; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.end-side { display: grid; gap: 12px; align-content: start; min-height: 0; }
+.log-wrap { max-height: 190px; overflow: auto; }
+.log { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .86rem; }
+.log th { position: sticky; top: 0; background: var(--panel); text-align: left; font-size: .64rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); font-weight: 700; padding: 0 8px 5px 0; }
+.log td { padding: 4px 8px 4px 0; border-top: 1px solid var(--rule); }
+.log td.num { font-family: var(--font-mono); }
+.last-goal { margin: 6px 0 2px; font-weight: 600; }
+.last-ans { margin: 6px 0 0; font-family: var(--font-mono); font-size: .9rem; }
+
+/* ---------- Phone ---------- */
+@media (max-width: 720px) {
+  .app { min-height: 560px; }
+  .hud-bar { min-height: 50px; gap: 8px; }
+  .hud-bar.playing .brand { display: none; }
+  .hud-bar.playing { justify-content: center; }
+  .hud { gap: 14px; width: 100%; justify-content: space-between; }
+  .hud-num { font-size: 1.4rem; }
+  .bonus-bar { width: 54px; }
+  .rings { gap: 4px; } .hud .ring { width: 18px; height: 18px; }
+  .score-pop { left: 0; top: 100%; margin: 0; font-size: 1rem; }
+  .play { --stage-h: clamp(180px, 34dvh, 300px); position: relative; height: 100%; overflow-y: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--stage-h) auto; gap: 8px; padding: 8px 10px; }
+  .legend { display: none; }
+  .side { overflow: visible; gap: 8px; }
+  .card { padding: 10px 12px; }
+  .goal { font-size: 1.15rem; }
+  .m-tier { display: none; }
+  .chart { position: absolute; inset: 0; z-index: 5; overflow: auto; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 8px 10px; border-top: 0; border: 2px solid var(--vec-boat); border-radius: 12px; }
+  .chart-info { gap: 4px; }
+  .chart-grid th, .chart-grid td { padding: 3px 6px; }
+  .chart-key { display: none; }
+  .chart-when { font-size: .74rem; }
+  input[type="text"], input[type="number"], input[type="date"] { font-size: 16px; padding: 5px 7px; }
+  .controls { gap: 8px; }
+  .btn-go { font-size: 1.3rem; padding: 10px 14px; }
+  .how { grid-template-columns: minmax(0, 1fr); }
+  .how li { padding: 8px 10px; }
+  .start-inner { gap: 12px; justify-content: flex-start; }
+  .btn-xl { font-size: 1.7rem; padding: 12px 48px; }
+  .end-inner { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 10px; }
+  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pop-card { padding: 14px 16px 16px; gap: 8px; }
+  .pop-title { font-size: 1.9rem; } .pop-points { font-size: 3rem; } .pop-off { font-size: 2.2rem; }
+}
+@media (max-height: 640px) and (min-width: 721px) {
+  .hero-art { width: min(520px, 100%); }
+  .display { font-size: clamp(2.2rem, 5vw, 3.4rem); }
+  .start-inner { gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important; } .confetti { display: none; } }
+</style>
+
+<div class="app">
+<header class="hud-bar" id="hudBar">
+  <div class="brand">River Crossing <span>Gauntlet</span></div>
+  <div class="hud" id="hud" hidden>
+    <div class="hud-cell"><span class="label">Level</span><span class="hud-num" id="hudLevel">1</span></div>
+    <div class="hud-cell"><span class="label">Score</span><span class="hud-num" id="hudScore">0</span></div>
+    <div class="hud-cell"><span class="label">Speed bonus</span><div class="bonus-wrap"><div class="bonus-bar" id="bonusBar"><i id="bonusFill"></i></div><span class="bonus-num" id="hudBonus">+100</span></div></div>
+    <div class="hud-cell"><span class="label">Life rings</span><div class="rings" id="hudRings" role="img" aria-label="3 life rings left"><i class="ring"></i><i class="ring"></i><i class="ring"></i></div></div>
+  </div>
+</header>
+
+<main class="screens">
+  <!-- START -->
+  <section class="screen" id="screenStart">
+    <div class="start-inner">
+      <svg class="hero-art" viewBox="0 0 640 150" role="img" aria-label="A boat crossing a river toward a dock, pushed downstream by the current">
+        <defs>
+          <marker id="mB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path class="mk-boat" d="M0 0 L10 5 L0 10 z"/></marker>
+          <marker id="mC" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path class="mk-cur" d="M0 0 L10 5 L0 10 z"/></marker>
+          <marker id="mR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path class="mk-res" d="M0 0 L10 5 L0 10 z"/></marker>
+        </defs>
+        <rect class="svg-bank" x="0" y="0" width="640" height="24"/>
+        <rect class="svg-sand" x="0" y="18" width="640" height="8"/>
+        <rect class="svg-water" x="0" y="26" width="640" height="98"/>
+        <rect class="svg-sand" x="0" y="124" width="640" height="8"/>
+        <rect class="svg-bank" x="0" y="132" width="640" height="18"/>
+        <g><line class="svg-flow" x1="0" y1="44" x2="640" y2="44"/><line class="svg-flow" x1="0" y1="66" x2="640" y2="66" style="animation-delay:-.8s"/><line class="svg-flow" x1="0" y1="88" x2="640" y2="88" style="animation-delay:-1.6s"/><line class="svg-flow" x1="0" y1="108" x2="640" y2="108" style="animation-delay:-.4s"/></g>
+        <rect class="svg-wood" x="452" y="8" width="44" height="22"/>
+        <rect class="svg-wood" x="150" y="122" width="22" height="16"/>
+        <path class="svg-path" d="M161 124 L474 30"/>
+        <circle class="svg-buoy" cx="330" cy="70" r="6"/>
+        <line class="svg-vb" x1="161" y1="124" x2="205" y2="62" marker-end="url(#mB)"/>
+        <line class="svg-vc" x1="205" y1="62" x2="262" y2="62" marker-end="url(#mC)"/>
+        <line class="svg-vr" x1="161" y1="124" x2="256" y2="67" marker-end="url(#mR)"/>
+        <g class="bob"><path class="svg-boat" d="M161 106 Q170 112 172 124 L172 134 L150 134 L150 124 Q152 112 161 106 Z"/></g>
+      </svg>
+      <h1 class="display">River Crossing <span>Gauntlet</span></h1>
+      <p class="tagline">Beat the current. Hit the target. See how far you get.</p>
+      <button class="btn btn-go btn-xl" type="button" id="btnStart">Play</button>
+      <div class="best-row" id="bestRow"></div>
+      <ol class="how">
+        <li><b><i>1</i>Aim</b><span>Set boat speed <strong>v</strong> and heading <strong>θ</strong> from the bank (0° downstream, 90° straight across).</span></li>
+        <li><b><i>2</i>Launch</b><span>Land inside the tolerance. A miss costs a life ring. Three misses ends the run.</span></li>
+        <li><b><i>3</i>Score</b><span>Harder levels pay more. Solve fast for a speed bonus. The chart helper costs 30%.</span></li>
+      </ol>
+      <details class="card teacher">
+        <summary>Teacher: check a results code</summary>
+        <div class="teacher-grid">
+          <label>Run ID<input type="text" id="vRun" autocomplete="off" placeholder="K7QM"></label>
+          <label>Level<input type="number" id="vLevel" min="1" step="1"></label>
+          <label>Score<input type="number" id="vScore" min="0" step="1"></label>
+          <label>Date<input type="date" id="vDate"></label>
+          <label>Code<input type="text" id="vCode" autocomplete="off" placeholder="RC-XXXX-XXXX"></label>
+          <button class="btn" type="button" id="btnVerify">Check</button>
+        </div>
+        <p id="verifyOut" aria-live="polite"></p>
+      </details>
+    </div>
+  </section>
+
+  <!-- PLAY -->
+  <section class="screen" id="screenPlay" hidden>
+    <div class="play" id="play">
+      <div class="stage">
+        <canvas id="river" role="img" aria-label="Top-down view of the river with the boat, its velocity vectors and the goal markers"></canvas>
+        <div class="chart" id="chart" hidden>
+          <div class="chart-info">
+            <div class="chart-head"><span class="chart-title">Chart helper</span><span class="cost" id="chartCost">−30% pts this level</span><button type="button" class="x" id="chartClose" aria-label="Close chart helper">×</button></div>
+            <div class="chart-tabs" id="chartTabs" role="tablist"></div>
+            <p class="chart-when" id="chartWhen"></p>
+            <p class="chart-key"><span><i class="sw ok"></i>right spot</span><span><i class="sw bad"></i>wrong spot or value</span><span id="keyFree"><i class="sw free"></i>your choice: fill its column to check</span></p>
+          </div>
+          <table class="chart-grid">
+            <thead><tr><th class="col">x<small>downstream</small></th><th class="mid"></th><th class="col">y<small>across</small></th></tr></thead>
+            <tbody>
+              <tr><td><input type="text" inputmode="decimal" autocomplete="off" data-k="dx" aria-label="x distance, meters"></td><th class="mid">d<small>m</small></th><td><input type="text" inputmode="decimal" autocomplete="off" data-k="dy" aria-label="y distance, meters"></td></tr>
+              <tr><td><input type="text" inputmode="decimal" autocomplete="off" data-k="vx" aria-label="x velocity, meters per second"></td><th class="mid">v<small>m/s</small></th><td><input type="text" inputmode="decimal" autocomplete="off" data-k="vy" aria-label="y velocity, meters per second"></td></tr>
+              <tr><td><input type="text" inputmode="decimal" autocomplete="off" data-k="tx" aria-label="x time, seconds"></td><th class="mid">t<small>s</small></th><td><input type="text" inputmode="decimal" autocomplete="off" data-k="ty" aria-label="y time, seconds"></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="legend" aria-hidden="true">
+          <span><i style="background:var(--vec-boat)"></i><em>boat (v, θ)</em></span>
+          <span><i style="background:var(--vec-current)"></i><em>current (c)</em></span>
+          <span><i style="background:var(--vec-result)"></i><em>resultant</em></span>
+        </div>
+      </div>
+
+      <div class="side">
+        <div class="card mission" id="mission">
+          <div class="m-top"><span class="lv-badge" id="mLevel">Lv 1</span><span class="m-type" id="mType"></span><span class="m-tier" id="mTier"></span></div>
+          <h2 class="goal" id="mGoal"></h2>
+          <p class="m-sub" id="mSub"></p>
+          <div class="chips" id="mChips"></div>
+        </div>
+
+
+        <form class="card controls" id="controls" novalidate>
+          <div class="field-row" id="rowSpeed">
+            <label for="speedNum"><span class="sym">v</span>Boat speed<span class="lock-tag" id="speedLock" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 1 0-4 0z"/></svg>Locked</span></label>
+            <div class="input-row">
+              <input type="number" id="speedNum" step="0.01" min="0" max="30" inputmode="decimal" value="3.00">
+              <span class="unit">m/s</span>
+              <input type="range" id="speedRange" min="0" max="15" step="0.01" value="3" aria-label="Boat speed slider">
+            </div>
+          </div>
+          <div class="field-row" id="rowAngle">
+            <label for="angleNum"><span class="sym">θ</span>Heading from the bank<span class="lock-tag" id="angleLock" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 1 0-4 0z"/></svg>Locked</span></label>
+            <div class="input-row">
+              <input type="number" id="angleNum" step="0.1" min="1" max="179" inputmode="decimal" value="90.0">
+              <span class="unit">°</span>
+              <input type="range" id="angleRange" min="1" max="179" step="0.1" value="90" aria-label="Heading slider">
+            </div>
+          </div>
+          <div class="launch-row">
+            <button class="btn btn-chart" type="button" id="btnChart" aria-expanded="false" aria-controls="chart">Chart helper<small id="btnChartCost">−30% pts</small></button>
+            <button class="btn btn-go" type="submit" id="btnLaunch">Launch</button>
+          </div>
+          <p class="error" id="formError" role="alert"></p>
+        </form>
+      </div>
+    </div>
+
+    <div class="pop-layer" id="pop" hidden>
+      <div class="pop-card" id="popCard" role="dialog" aria-modal="true" aria-labelledby="popTitle" tabindex="-1"></div>
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <!-- END -->
+  <section class="screen" id="screenEnd" hidden>
+    <div class="end-inner">
+      <div class="card end-main">
+        <div class="label">Game over · results card</div>
+        <div class="end-big">
+          <div><span class="label">Level reached</span><b id="eLevel">1</b></div>
+          <div class="score"><span class="label">Score</span><b id="eScore">0</b></div>
+        </div>
+        <div><div class="run-line" id="eRun"></div><div class="hint" id="eSummary"></div></div>
+        <div class="stats">
+          <div class="stat"><span class="label">Cleared</span><b id="eCleared">0</b></div>
+          <div class="stat"><span class="label">Launches</span><b id="eLaunches">0</b></div>
+          <div class="stat"><span class="label">Accuracy</span><b id="eAcc">0%</b></div>
+          <div class="stat"><span class="label">Chart used</span><b id="eHelp">0</b></div>
+          <div class="stat"><span class="label">Time</span><b id="eTime">0:00</b></div>
+        </div>
+        <div class="code-box">
+          <span class="label">Verification code</span>
+          <span class="code" id="eCode">RC-XXXX-XXXX</span>
+          <span class="hint" id="eDate"></span>
+        </div>
+        <textarea class="copy-src" id="eCopySrc" rows="2" readonly aria-label="Results summary text"></textarea>
+        <div class="actions">
+          <button class="btn" type="button" id="btnCopy">Copy results</button>
+          <button class="btn btn-go" type="button" id="btnAgain">Play again</button>
+          <span class="hint" id="copyMsg" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="end-side">
+        <div class="card" id="eLastCard">
+          <div class="label">The river that stopped you</div>
+          <p class="last-goal" id="eLastGoal"></p>
+          <p class="hint" id="eLastGivens"></p>
+          <p class="last-ans" id="eLastAnswer"></p>
+        </div>
+        <div class="card">
+          <div class="label" style="margin-bottom:6px">Run log</div>
+          <div class="log-wrap">
+            <table class="log">
+              <thead><tr><th>Lv</th><th>Goal</th><th>Launches</th><th>Points</th></tr></thead>
+              <tbody id="eLog"></tbody>
+            </table>
+          </div>
+        </div>
+        <p class="hint" id="eBest"></p>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const DEG = Math.PI / 180;
+const rand = (a, b) => a + Math.random() * (b - a);
+const rint = (a, b) => Math.floor(rand(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rnd = (x, d) => { const p = 10 ** d; return Math.round(x * p) / p; };
+const f = (x, d) => (Math.abs(x) < 1e-9 ? 0 : x).toFixed(d);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const fmtInt = n => Math.round(n).toLocaleString('en-US');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+const TYPE_LABEL = { time: 'Crossing time', down: 'Dock landing', line: 'Buoy line', timeDock: 'Time + dock', buoy: 'Buoy pickup', lineDock: 'Buoy line + dock' };
+
+/* ---------- Scoring ---------- */
+const HELP_COST = 0.3, FIRST_TRY = 0.25;
+const basePts = n => 100 + 50 * (n - 1);
+const parTime = n => n <= 3 ? 90 : n <= 6 ? 120 : n <= 9 ? 150 : 240;
+const speedBonus = () => Math.round(basePts(state.level) * clamp(1 - state.aimTime / parTime(state.level), 0, 1));
+function award() {
+  const base = basePts(state.level), speed = speedBonus(), first = state.tries === 1 ? Math.round(base * FIRST_TRY) : 0;
+  const sub = base + speed + first, help = state.helped ? Math.round(sub * HELP_COST) : 0;
+  return { base, speed, first, help, total: sub - help, secs: state.aimTime };
+}
+
+/* ---------- Difficulty ---------- */
+function tier(n) {
+  if (n <= 3)  return { name: 'Warm-up', tolRel: 0.03 };
+  if (n <= 6)  return { name: 'Locked controls', tolRel: 0.03 };
+  if (n <= 9)  return { name: 'Free hand', tolRel: 0.02 };
+  if (n <= 15) return { name: 'Double goals', tolRel: n <= 12 ? 0.02 : 0.015 };
+  return { name: 'The gauntlet', tolRel: n < 20 ? 0.015 : 0.01 };
+}
+const cMax = n => n <= 9 ? 4 : n <= 15 ? 4.5 : Math.min(6, 4.5 + (n - 15) * 0.15);
+const solveVec = (vxr, vy) => ({ v: Math.hypot(vxr, vy), th: Math.atan2(vy, vxr) / DEG });
+
+function base(n, type, W, c, dec) {
+  return { level: n, type, W, c, dec, lock: null, tg: {}, tolRel: tier(n).tolRel, hazard: false, xFall: null, rocks: [], sol: null };
+}
+
+function gen(n) {
+  let p, th, v, t, W, c, x, y;
+  const S = a => Math.sin(a * DEG), Co = a => Math.cos(a * DEG);
+  if (n === 1) {
+    v = rint(2, 6); t = rint(5, 15); W = v * t; c = rint(1, 3);
+    p = base(n, 'time', W, c, 0); p.lock = { kind: 'angle', value: 90 }; p.tg.t = t;
+    p.sol = { v: W / t, th: 90 };
+  } else if (n === 2) {
+    v = rint(2, 6); c = rint(1, 4); t = rint(5, 12); W = v * t;
+    p = base(n, 'down', W, c, 0); p.lock = { kind: 'angle', value: 90 }; p.tg.x = c * t;
+    p.sol = { v: c * W / p.tg.x, th: 90 };
+  } else if (n === 3) {
+    v = rint(3, 7); th = rint(35, 80); t = rint(6, 15); W = Math.round(v * S(th) * t); c = rint(1, 3);
+    p = base(n, 'time', W, c, 0); p.lock = { kind: 'speed', value: v }; p.tg.t = t;
+    p.sol = { v, th: Math.asin(W / (v * t)) / DEG };
+  } else if (n === 4) {
+    v = rint(3, 7); th = rint(30, 80); t = rint(3, 8); W = rint(40, 90); c = rnd(rand(1, 3), 1);
+    y = rnd(v * S(th) * t, 1);
+    p = base(n, 'line', W, c, 1); p.lock = { kind: 'speed', value: v }; p.tg.t = t; p.tg.y = y;
+    p.sol = { v, th: Math.asin(y / (v * t)) / DEG };
+  } else if (n === 5) {
+    th = pick([30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80]); v = rnd(rand(2, 6), 1); c = rnd(rand(1, 3.5), 1); W = rint(30, 90);
+    x = rnd((v * Co(th) + c) * W / (v * S(th)), 1);
+    p = base(n, 'down', W, c, 1); p.lock = { kind: 'angle', value: th }; p.tg.x = x; p.hazard = true;
+    p.sol = { v: c * W / (x * S(th) - W * Co(th)), th };
+  } else if (n === 6) {
+    th = rint(30, 80); v = rnd(rand(2, 6), 1); t = rnd(rand(2, 8), 1); W = rint(40, 90); c = rnd(rand(1, 3.5), 1);
+    y = rnd(v * S(th) * t, 1);
+    p = base(n, 'line', W, c, 1); p.lock = { kind: 'angle', value: th }; p.tg.t = t; p.tg.y = y;
+    p.sol = { v: y / (t * S(th)), th };
+  } else if (n === 7) {
+    W = rnd(rand(25, 90), 1); c = rnd(rand(1, 4), 1); t = rnd(rand(5, 20), 1);
+    p = base(n, 'time', W, c, 1); p.tg.t = t; p.sol = { v: W / t, th: 90 };
+  } else if (n === 8) {
+    W = rnd(rand(25, 90), 1); c = rnd(rand(1, 4), 1); v = rand(2, 7); th = rand(40, 90);
+    x = rnd((v * Co(th) + c) * W / (v * S(th)), 1);
+    p = base(n, 'down', W, c, 1); p.tg.x = x; p.hazard = true; p.sol = { v: c * W / x, th: 90 };
+  } else if (n === 9) {
+    W = rnd(rand(40, 100), 1); c = rnd(rand(1, 4), 1); t = rnd(rand(2, 10), 1); y = rnd(rand(0.3, 0.8) * W, 1);
+    p = base(n, 'line', W, c, 1); p.tg.t = t; p.tg.y = y; p.sol = { v: y / t, th: 90 };
+  } else {
+    const dec = n >= 16 ? 2 : 1;
+    const type = n <= 12 ? 'timeDock' : n <= 15 ? (n === 14 ? 'timeDock' : 'buoy') : pick(['timeDock', 'buoy', 'lineDock']);
+    v = rand(2.5, 7.5); th = rand(n >= 16 ? 30 : 40, 85); c = rnd(rand(1, cMax(n)), dec); W = rnd(rand(30, 110), dec);
+    const vx = v * Co(th) + c, vy = v * S(th);
+    p = base(n, type, W, c, dec); p.hazard = true;
+    if (type === 'timeDock') {
+      t = rnd(W / vy, dec); x = rnd(vx * t, dec); p.tg.t = t; p.tg.x = x;
+      p.sol = solveVec(x / t - c, W / t);
+    } else if (type === 'buoy') {
+      t = rnd(rand(0.25, 0.75) * W / vy, dec); x = rnd(vx * t, dec); y = rnd(vy * t, dec);
+      p.tg.t = t; p.tg.x = x; p.tg.y = y; p.sol = solveVec(x / t - c, y / t);
+    } else {
+      t = rnd(rand(0.25, 0.7) * W / vy, dec); y = rnd(vy * t, dec); x = rnd(vx * W / vy, dec);
+      p.tg.t = t; p.tg.y = y; p.tg.x = x;
+      const vyS = y / t; p.sol = solveVec(x / (W / vyS) - c, vyS);
+    }
+  }
+  return p;
+}
+
+const tolFor = (p, target, unit) => Math.max(p.tolRel * Math.abs(target), unit === 's' ? 0.1 : 0.2);
+const buoyR = p => Math.max(p.tolRel * Math.hypot(p.tg.x, p.tg.y), 0.3);
+const isDock = p => p.type === 'down' || p.type === 'timeDock' || p.type === 'lineDock';
+const isMulti = p => ['timeDock', 'buoy', 'lineDock'].includes(p.type);
+const checkTime = p => (p.type === 'line' || p.type === 'buoy' || p.type === 'lineDock') ? p.tg.t : null;
+
+function finalize(p) {
+  p.vScale = Math.max(6, p.c * 1.6, p.lock && p.lock.kind === 'speed' ? p.lock.value * 1.3 : 0);
+  if (p.hazard && p.sol) {
+    const vx = p.sol.v * Math.cos(p.sol.th * DEG) + p.c, vy = p.sol.v * Math.sin(p.sol.th * DEG);
+    const far = Math.max(p.tg.x || 0, vx * p.W / vy);
+    p.xFall = Math.round(far * 1.35 + 0.2 * p.W);
+    if (isDock(p)) {
+      const tx = tolFor(p, p.tg.x, 'm');
+      for (let xx = -0.15 * p.W; xx < p.xFall; xx += rand(0.035, 0.08) * (p.xFall + 0.2 * p.W)) {
+        if (Math.abs(xx - p.tg.x) > tx + 0.06 * p.W) p.rocks.push({ x: xx, r: rand(4, 8), dy: rand(-3, 4) });
+      }
+    }
+  }
+  return p;
+}
+
+function grade(p, v, th) {
+  const vx = v * Math.cos(th * DEG) + p.c, vy = v * Math.sin(th * DEG);
+  const tCross = p.W / vy, xLand = vx * tCross;
+  let tEnd = tCross, falls = false;
+  if (p.xFall != null && vx > 0 && xLand > p.xFall) { falls = true; tEnd = p.xFall / vx; }
+  const pos = t => { const tt = Math.min(t, tEnd); return { x: vx * tt, y: vy * tt }; };
+  const chk = (kind, label, target, actual, unit) => {
+    const tol = tolFor(p, target, unit);
+    return { kind, label, target, actual, unit, tol, ok: actual != null && Math.abs(actual - target) <= tol };
+  };
+  const tg = p.tg, checks = [];
+  if (p.type === 'line' || p.type === 'lineDock') checks.push(chk('line', `Distance out at t = ${f(tg.t, p.dec)} s`, tg.y, pos(tg.t).y, 'm'));
+  if (p.type === 'buoy') {
+    const q = pos(tg.t), d = Math.hypot(q.x - tg.x, q.y - tg.y), R = buoyR(p);
+    checks.push({ kind: 'buoy', label: `Distance from buoy at t = ${f(tg.t, p.dec)} s`, target: 0, actual: d, unit: 'm', tol: R, ok: d <= R, q });
+  }
+  if (p.type === 'time' || p.type === 'timeDock') checks.push(chk('time', 'Crossing time', tg.t, falls ? null : tCross, 's'));
+  if (isDock(p)) checks.push(chk('dock', 'Landing spot', tg.x, falls ? null : xLand, 'm'));
+  return { vx, vy, tCross, xLand, tEnd, falls, pos, checks, ok: !falls && checks.every(k => k.ok) };
+}
+
+function valid(p) {
+  const s = p.sol;
+  if (!s || !isFinite(s.v) || !isFinite(s.th)) return false;
+  if (s.v < 0.8 || s.v > 14 || s.th < 12 || s.th > 90.0001) return false;
+  if (p.W < 10 || p.W > 120 || p.c <= 0) return false;
+  if (p.tg.y != null && (p.tg.y > 0.88 * p.W || p.tg.y < 3)) return false;
+  if (p.tg.x != null && p.tg.x < 1) return false;
+  if (p.tg.t != null && p.tg.t < 1.5) return false;
+  const r = grade(p, s.v, s.th);
+  if (!r.ok || r.tCross < 2.5 || r.tCross > 80) return false;
+  const lv = p.lock && p.lock.kind === 'speed' ? p.lock.value : rnd(s.v, 2);
+  const la = p.lock && p.lock.kind === 'angle' ? p.lock.value : rnd(s.th, 1);
+  return grade(p, lv, la).ok;
+}
+
+function makeProblem(n) {
+  for (let i = 0; i < 400; i++) { const p = finalize(gen(n)); if (valid(p)) return p; }
+  return finalize(gen(1));
+}
+
+/* ---------- Text ---------- */
+const nf = (p, x) => f(x, p.dec);
+function goalText(p) {
+  const t = p.tg;
+  switch (p.type) {
+    case 'time': return `Reach the far bank in exactly ${nf(p, t.t)} s.`;
+    case 'down': return `Land at the dock ${nf(p, t.x)} m downstream.`;
+    case 'line': return `Be ${nf(p, t.y)} m out from shore at t = ${nf(p, t.t)} s.`;
+    case 'timeDock': return `Land at the dock ${nf(p, t.x)} m downstream in exactly ${nf(p, t.t)} s.`;
+    case 'buoy': return `Reach the buoy ${nf(p, t.x)} m downstream and ${nf(p, t.y)} m out at t = ${nf(p, t.t)} s.`;
+    case 'lineDock': return `Cross the buoy line ${nf(p, t.y)} m out at t = ${nf(p, t.t)} s, then land at the dock ${nf(p, t.x)} m downstream.`;
+  }
+}
+const goalHTML = p => goalText(p).replace(/(t = )?(-?\d+(?:\.\d+)?) (m|s)\b/g, (m) => `<b>${m}</b>`);
+function subText(p) {
+  if (p.lock && p.lock.kind === 'angle') return `Heading locked at ${p.lock.value}°. Find v.`;
+  if (p.lock && p.lock.kind === 'speed') return `Motor locked at ${p.lock.value} m/s. Find θ.`;
+  if (isMulti(p)) return 'Two goals: only one v and θ works.';
+  return '';
+}
+function givensRows(p) {
+  const rows = [['River width, W', `${f(p.W, p.dec)} m`, ''], ['Current, c', `${f(p.c, p.dec)} m/s`, '']];
+  if (p.lock) rows.push(p.lock.kind === 'angle' ? ['Heading θ (locked)', `${p.lock.value}°`, 'is-lock'] : ['Boat speed v (locked)', `${p.lock.value} m/s`, 'is-lock']);
+  return rows;
+}
+const LOCK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 1 0-4 0z"/></svg>';
+
+/* ---------- State ---------- */
+const state = { screen: 'start', runId: '', level: 1, lives: 3, score: 0, p: null, tries: 0, launches: 0, startedAt: 0, endedAt: 0, log: [], phase: 'aim',
+  user: { v: 3, th: 90 }, aimTime: 0, helped: false, helpUses: 0, chartOpen: false, chartTab: 0, chartVals: [{}, {}] };
+let run = null, view = null, popTimer = 0;
+
+function showScreen(s) {
+  state.screen = s;
+  for (const [id, name] of [['#screenStart', 'start'], ['#screenPlay', 'play'], ['#screenEnd', 'end']]) { const el = $(id); el.hidden = s !== name; el.scrollTop = 0; }
+  $('#hud').hidden = s !== 'play';
+  $('#hudBar').classList.toggle('playing', s === 'play');
+  if (s !== 'play') closePop();
+}
+
+function renderHud() {
+  $('#hudLevel').textContent = state.level;
+  $('#hudScore').textContent = fmtInt(state.score);
+  const rings = document.querySelectorAll('#hudRings .ring');
+  rings.forEach((r, i) => r.classList.toggle('lost', i >= state.lives));
+  $('#hudRings').setAttribute('aria-label', `${state.lives} life ring${state.lives === 1 ? '' : 's'} left`);
+  renderBonus(true);
+}
+let lastBonus = -1;
+function renderBonus(force) {
+  if (!state.p) return;
+  const b = speedBonus();
+  if (!force && b === lastBonus) return;
+  lastBonus = b;
+  const frac = b / basePts(state.level), low = frac < 0.25;
+  $('#bonusFill').style.width = `${frac * 100}%`;
+  $('#bonusBar').classList.toggle('low', low);
+  const el = $('#hudBonus'); el.textContent = `+${b}`; el.classList.toggle('low', low);
+}
+
+function renderMission() {
+  const p = state.p;
+  $('#mLevel').textContent = `Lv ${p.level}`;
+  $('#mType').textContent = TYPE_LABEL[p.type];
+  $('#mTier').textContent = tier(p.level).name;
+  $('#mGoal').innerHTML = goalHTML(p);
+  $('#mSub').textContent = subText(p);
+  const chips = [`<span class="chip"><small>W</small>${f(p.W, p.dec)} m</span>`, `<span class="chip"><small>c</small>${f(p.c, p.dec)} m/s →</span>`];
+  if (p.lock) chips.push(p.lock.kind === 'angle' ? `<span class="chip lock">${LOCK_SVG}<small>θ</small>${p.lock.value}°</span>` : `<span class="chip lock">${LOCK_SVG}<small>v</small>${p.lock.value} m/s</span>`);
+  chips.push(`<span class="chip"><small>tolerance</small>±${rnd(p.tolRel * 100, 1)}%</span>`);
+  $('#mChips').innerHTML = chips.join('');
+  applyLocks();
+}
+
+const els = { sN: $('#speedNum'), sR: $('#speedRange'), aN: $('#angleNum'), aR: $('#angleRange') };
+function applyLocks() {
+  const p = state.p, lk = p.lock;
+  const sLocked = !!(lk && lk.kind === 'speed'), aLocked = !!(lk && lk.kind === 'angle');
+  $('#rowSpeed').classList.toggle('locked', sLocked); $('#speedLock').hidden = !sLocked;
+  $('#rowAngle').classList.toggle('locked', aLocked); $('#angleLock').hidden = !aLocked;
+  const sv = sLocked ? lk.value : state.user.v, av = aLocked ? lk.value : state.user.th;
+  els.sN.value = f(sv, 2); els.sR.value = sv;
+  els.aN.value = f(av, 1); els.aR.value = av;
+  setControlsEnabled(state.phase === 'aim');
+}
+function setControlsEnabled(on) {
+  const lk = state.p && state.p.lock;
+  const sLocked = !!(lk && lk.kind === 'speed'), aLocked = !!(lk && lk.kind === 'angle');
+  els.sN.disabled = els.sR.disabled = !on || sLocked;
+  els.aN.disabled = els.aR.disabled = !on || aLocked;
+  $('#btnLaunch').disabled = !on;
+}
+function aimValues() {
+  const lk = state.p.lock;
+  const v = lk && lk.kind === 'speed' ? lk.value : parseFloat(els.sN.value);
+  const th = lk && lk.kind === 'angle' ? lk.value : parseFloat(els.aN.value);
+  return { v, th };
+}
+els.sN.addEventListener('input', () => { const v = parseFloat(els.sN.value); if (isFinite(v)) { els.sR.value = v; state.user.v = v; } });
+els.sR.addEventListener('input', () => { els.sN.value = f(+els.sR.value, 2); state.user.v = +els.sR.value; });
+els.aN.addEventListener('input', () => { const a = parseFloat(els.aN.value); if (isFinite(a)) { els.aR.value = a; state.user.th = a; } });
+els.aR.addEventListener('input', () => { els.aN.value = f(+els.aR.value, 1); state.user.th = +els.aR.value; });
+
+/* ---------- Chart helper ----------
+   Rows d, v, t; columns x (downstream) and y (across). v is the resultant (boat + current).
+   A box turns green when its value matches the river, red when it does not (or belongs in a different box).
+   On free-choice levels some boxes depend on the student's own pick: those are checked against the rest of their column (d = v·t). */
+const CELLS = ['dx', 'dy', 'vx', 'vy', 'tx', 'ty'];
+function chartPhases(p) {
+  const unique = !!p.lock || isMulti(p);
+  const vx = unique ? p.sol.v * Math.cos(p.sol.th * DEG) + p.c : null;
+  const vy = unique ? p.sol.v * Math.sin(p.sol.th * DEG) : null;
+  const phases = [];
+  if (['line', 'buoy', 'lineDock'].includes(p.type)) {
+    const t = p.tg.t;
+    phases.push({ name: p.type === 'buoy' ? 'To the buoy' : 'To the buoy line', when: `Start to t = ${nf(p, t)} s, when the boat reaches the ${p.type === 'buoy' ? 'buoy' : 'buoy line'}.`,
+      T: { dx: p.type === 'buoy' ? p.tg.x : (unique ? vx * t : null), dy: p.tg.y, vx, vy: p.tg.y / t, tx: t, ty: t } });
+  }
+  if (!['line', 'buoy'].includes(p.type)) {
+    let T;
+    if (unique) { const t = p.W / vy; T = { dx: vx * t, dy: p.W, vx, vy, tx: t, ty: t }; }
+    else if (p.type === 'time') T = { dx: null, dy: p.W, vx: null, vy: p.W / p.tg.t, tx: p.tg.t, ty: p.tg.t };
+    else T = { dx: p.tg.x, dy: p.W, vx: null, vy: null, tx: null, ty: null };
+    phases.push({ name: 'Whole crossing', when: 'Start to landing on the far bank.', T });
+  }
+  return phases;
+}
+const near = (a, b) => Math.abs(a - b) <= Math.max(0.02 * Math.abs(b), 0.05);
+const parseVal = s => { if (s == null) return null; const t = String(s).trim().replace(',', '.'); if (!t) return null; const v = Number(t); return isFinite(v) ? v : NaN; };
+
+function cellState(ph, vals, key) {
+  const val = parseVal(vals[key]);
+  if (val == null) return '';
+  if (Number.isNaN(val)) return 'bad';
+  const T = ph.T;
+  if (T[key] != null) return near(val, T[key]) ? 'ok' : 'bad';
+  const get = k => k === key ? null : T[k] != null ? T[k] : (() => { const x = parseVal(vals[k]); return x == null || Number.isNaN(x) ? null : x; })();
+  const tFor = col => { const own = col === 'x' ? 'tx' : 'ty', other = col === 'x' ? 'ty' : 'tx'; return get(own) ?? get(other); };
+  let implied = null;
+  if (key === 'dx' || key === 'dy') { const col = key[1], v = get('v' + col), t = tFor(col); if (v != null && t != null) implied = v * t; }
+  else if (key === 'vx' || key === 'vy') { const col = key[1], d = get('d' + col), t = tFor(col); if (d != null && t != null && t > 0) implied = d / t; }
+  else {
+    const col = key[1], oc = col === 'x' ? 'y' : 'x';
+    const other = get('t' + oc);
+    if (other != null) implied = other;
+    else for (const c of [col, oc]) { const d = get('d' + c), v = get('v' + c); if (d != null && v != null && v > 0) { implied = d / v; break; } }
+  }
+  if (key === 'vx' && val < state.p.c - 0.05) return 'bad';
+  if (implied == null) return 'free';
+  return near(val, implied) ? 'ok' : 'bad';
+}
+
+function renderChart() {
+  const p = state.p, open = state.chartOpen && state.screen === 'play';
+  $('#chart').hidden = !open;
+  $('.stage').classList.toggle('charting', open);
+  const btn = $('#btnChart');
+  btn.setAttribute('aria-expanded', String(open));
+  btn.classList.toggle('used', state.helped);
+  $('#btnChartCost').textContent = state.helped ? 'used · −30%' : '−30% pts';
+  if (!open || !p) return;
+  const phases = chartPhases(p);
+  state.chartTab = Math.min(state.chartTab, phases.length - 1);
+  const tabs = $('#chartTabs'); tabs.textContent = '';
+  if (phases.length > 1) phases.forEach((ph, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tab'; b.role = 'tab'; b.textContent = ph.name;
+    b.setAttribute('aria-selected', String(i === state.chartTab));
+    b.onclick = () => { state.chartTab = i; renderChart(); };
+    tabs.append(b);
+  });
+  const ph = phases[state.chartTab];
+  $('#chartWhen').textContent = ph.when;
+  const vals = state.chartVals[state.chartTab] || (state.chartVals[state.chartTab] = {});
+  document.querySelectorAll('.chart-grid input').forEach(inp => { if (document.activeElement !== inp) inp.value = vals[inp.dataset.k] ?? ''; });
+  paintChart();
+  $('#keyFree').hidden = CELLS.every(k => ph.T[k] != null);
+}
+function paintChart() {
+  const ph = chartPhases(state.p)[state.chartTab], vals = state.chartVals[state.chartTab] || {};
+  document.querySelectorAll('.chart-grid input').forEach(inp => {
+    const st = cellState(ph, vals, inp.dataset.k);
+    if (inp.dataset.st !== st) { inp.classList.remove('ok', 'bad', 'free'); void inp.offsetWidth; if (st) inp.classList.add(st); inp.dataset.st = st; }
+  });
+}
+document.querySelectorAll('.chart-grid input').forEach(inp => inp.addEventListener('input', () => {
+  const vals = state.chartVals[state.chartTab] || (state.chartVals[state.chartTab] = {});
+  vals[inp.dataset.k] = inp.value;
+  paintChart();
+}));
+$('#btnChart').addEventListener('click', () => {
+  if (!state.chartOpen && !state.helped) { state.helped = true; state.helpUses++; }
+  state.chartOpen = !state.chartOpen;
+  renderChart();
+  if (state.chartOpen) { const first = $('.chart-grid input'); first && first.focus({ preventScroll: true }); }
+});
+$('#chartClose').addEventListener('click', () => { state.chartOpen = false; renderChart(); $('#btnChart').focus({ preventScroll: true }); });
+
+/* ---------- Flow ---------- */
+function newRunId() {
+  let id = '';
+  try { const a = new Uint32Array(4); crypto.getRandomValues(a); for (const n of a) id += ALPH[n % 31]; }
+  catch { for (let i = 0; i < 4; i++) id += pick(ALPH.split('')); }
+  return id;
+}
+function startRun() {
+  Object.assign(state, { runId: newRunId(), level: 1, lives: 3, score: 0, launches: 0, log: [], helpUses: 0, startedAt: Date.now(), endedAt: 0, user: { v: 3, th: 90 } });
+  showScreen('play');
+  newLevel(1);
+}
+
+function newLevel(n) {
+  Object.assign(state, { level: n, p: makeProblem(n), tries: 0, phase: 'aim', aimTime: 0, helped: false, chartOpen: false, chartTab: 0, chartVals: [{}, {}] });
+  run = null; view = null;
+  closePop();
+  document.querySelectorAll('#hudRings .ring').forEach(r => r.classList.remove('hud-lose'));
+  $('#formError').textContent = '';
+  renderMission(); renderHud(); renderChart();
+}
+
+function launch(e) {
+  e.preventDefault();
+  if (state.phase !== 'aim') return;
+  const { v, th } = aimValues();
+  let err = '';
+  if (!(v > 0 && v <= 30)) err = 'Enter a boat speed between 0.01 and 30 m/s.';
+  else if (!(th >= 1 && th <= 179)) err = 'Enter an angle between 1° and 179°.';
+  $('#formError').textContent = err;
+  if (err) return;
+  const res = grade(state.p, v, th);
+  const dur = reduceMotion.matches ? 0.05 : clamp(res.tEnd / 4, 2.2, 5);
+  run = { v, th, res, tSim: 0, rate: res.tEnd / dur, done: false };
+  state.phase = 'running';
+  setControlsEnabled(false);
+}
+
+function finishRun() {
+  const p = state.p, r = run.res;
+  state.launches++; state.tries++;
+  state.phase = 'result';
+  let pts = null;
+  if (r.ok) {
+    pts = award();
+    state.score += pts.total;
+    state.log.push({ level: p.level, type: TYPE_LABEL[p.type], tries: state.tries, cleared: true, pts: pts.total, helped: state.helped });
+  } else {
+    state.lives--;
+    if (state.lives <= 0) state.log.push({ level: p.level, type: TYPE_LABEL[p.type], tries: state.tries, cleared: false, pts: 0, helped: state.helped });
+    const hr = document.querySelectorAll('#hudRings .ring')[state.lives];
+    if (hr) { hr.classList.remove('hud-lose'); void hr.offsetWidth; hr.classList.add('hud-lose'); }
+  }
+  const ringsBefore = state.lives;
+  $('#hudLevel').textContent = state.level;
+  document.querySelectorAll('#hudRings .ring').forEach((rg, i) => rg.classList.toggle('lost', i >= ringsBefore));
+  clearTimeout(popTimer);
+  popTimer = setTimeout(() => showPop(r, pts), reduceMotion.matches ? 0 : 550);
+}
+
+/* ---------- Popup ---------- */
+const WIN_WORDS = ['Nailed it!', 'Bullseye!', 'Clean crossing!', 'Perfect landing!', 'Right on target!', 'Smooth sailing!'];
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+function checkLine(p, k) {
+  if (k.actual == null) return `${k.label}: over the falls`;
+  if (k.kind === 'buoy') return `${k.label}: ${f(k.actual, 2)} m (needed ≤ ${f(k.tol, 2)} m)`;
+  return `${k.label}: ${f(k.actual, 2)} ${k.unit} vs ${nf(p, k.target)} ${k.unit} (±${f(k.tol, 2)})`;
+}
+function offInfo(p, r) {
+  const bad = r.checks.find(k => !k.ok && k.actual != null);
+  if (r.falls) {
+    if (isDock(p)) return { title: 'Over the falls!', big: `${f(Math.abs(r.xLand - p.tg.x), 2)} m`, bigLabel: 'past the dock', note: `You would have landed ${f(r.xLand, 2)} m downstream. The dock is at ${nf(p, p.tg.x)} m.` };
+    if (bad) return { title: 'Over the falls!', big: `${f(bad.kind === 'buoy' ? bad.actual : Math.abs(bad.actual - bad.target), 2)} m`, bigLabel: 'off the target', note: 'The current carried you over the falls before you reached the far bank.' };
+    return { title: 'Over the falls!', big: `${p.xFall} m`, bigLabel: 'falls start here', note: 'You hit the checkpoint, then drifted over the falls before reaching the far bank.' };
+  }
+  if (!bad) return { title: 'Missed', big: '', bigLabel: '', note: '' };
+  const d = bad.actual - bad.target, a = Math.abs(d);
+  switch (bad.kind) {
+    case 'time': return { title: d > 0 ? 'Too slow!' : 'Too fast!', big: `${f(a, 2)} s`, bigLabel: `too ${d > 0 ? 'slow' : 'fast'}`, note: `You crossed in ${f(bad.actual, 2)} s. Target: ${nf(p, bad.target)} s.` };
+    case 'dock': return { title: 'Ran aground!', big: `${f(a, 2)} m`, bigLabel: d > 0 ? 'past the dock' : 'short of the dock', note: `You landed ${f(bad.actual, 2)} m downstream. The dock is at ${nf(p, bad.target)} m.` };
+    case 'line': return { title: 'Missed the line!', big: `${f(a, 2)} m`, bigLabel: d > 0 ? 'past the buoy line' : 'short of the buoy line', note: `At t = ${nf(p, p.tg.t)} s you were ${f(bad.actual, 2)} m out. The line is at ${nf(p, bad.target)} m.` };
+    case 'buoy': return { title: 'Missed the buoy!', big: `${f(bad.actual, 2)} m`, bigLabel: 'from the buoy', note: `The pickup zone is ${f(bad.tol, 2)} m around the buoy.` };
+  }
+}
+
+function showPop(r, pts) {
+  const p = state.p, card = $('#popCard');
+  card.className = `pop-card ${r.ok ? 'win' : 'lose'}`;
+  const checks = r.checks.map(k => `<li class="${k.ok ? 'ok' : 'bad'}"><span class="mk">${k.ok ? '✓' : '✗'}</span><span class="num">${esc(checkLine(p, k))}</span></li>`).join('');
+  let html = '';
+  if (r.ok) {
+    const rows = [[`Level ${p.level} cleared`, `+${pts.base}`, ''], [`Speed bonus (${mmss(pts.secs)})`, `+${pts.speed}`, '']];
+    if (pts.first) rows.push(['First try', `+${pts.first}`, '']);
+    if (pts.help) rows.push(['Chart helper', `−${pts.help}`, 'minus']);
+    html = `<div class="pop-kicker">Level ${p.level} · ${esc(TYPE_LABEL[p.type])}</div>
+      <h2 class="pop-title" id="popTitle">${pick(WIN_WORDS)}</h2>
+      <div class="pop-points">+<span id="popCount">0</span><small>pts</small></div>
+      <ul class="breakdown">${rows.map(([a, b, c]) => `<li class="${c}"><span>${a}</span><span>${b}</span></li>`).join('')}<li class="total"><span>Run total</span><span>${fmtInt(state.score)}</span></li></ul>
+      <ul class="pop-checks">${checks}</ul>
+      <button class="btn btn-go" type="button" id="popGo">Level ${p.level + 1} →</button>`;
+  } else {
+    const o = offInfo(p, r), last = state.lives <= 0;
+    let slots = '';
+    for (let i = 0; i < 3; i++) {
+      if (i < state.lives) slots += '<span class="slot"><i class="ring"></i></span>';
+      else if (i === state.lives) slots += '<span class="slot"><i class="ring ghost"></i><i class="ring sinking"></i><i class="splash"></i></span>';
+      else slots += '<span class="slot"><i class="ring ghost"></i></span>';
+    }
+    html = `<div class="pop-kicker">Level ${p.level} · Miss</div>
+      <h2 class="pop-title" id="popTitle">${esc(o.title)}</h2>
+      ${o.big ? `<div class="pop-off">Off by ${esc(o.big)}<small>${esc(o.bigLabel)}</small></div>` : ''}
+      ${o.note ? `<p class="pop-note">${esc(o.note)}</p>` : ''}
+      <ul class="pop-checks">${checks}</ul>
+      <div class="pop-rings" role="img" aria-label="Lost a life ring. ${state.lives} left.">${slots}</div>
+      <p class="pop-note">${last ? 'That was your last life ring.' : `${state.lives} life ring${state.lives === 1 ? '' : 's'} left. Same river, try again.`}</p>
+      <button class="btn btn-go" type="button" id="popGo">${last ? 'See results' : 'Try again'}</button>`;
+  }
+  card.innerHTML = html;
+  $('#pop').hidden = false;
+  const go = $('#popGo');
+  go.onclick = r.ok ? () => newLevel(p.level + 1) : state.lives > 0 ? retry : endRun;
+  go.focus({ preventScroll: true });
+  card.scrollIntoView?.({ block: 'nearest' });
+  if (r.ok) { countUp($('#popCount'), pts.total); confetti(); scorePop(pts.total); }
+}
+function closePop() { clearTimeout(popTimer); $('#pop').hidden = true; $('#confetti').textContent = ''; }
+
+function countUp(el, target) {
+  if (reduceMotion.matches) { el.textContent = fmtInt(target); return; }
+  const t0 = performance.now(), dur = 900;
+  const step = now => { const k = clamp((now - t0) / dur, 0, 1), e = 1 - (1 - k) ** 3; el.textContent = fmtInt(target * e); if (k < 1 && el.isConnected) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function scorePop(n) {
+  const cell = $('#hudScore').parentElement;
+  cell.querySelector('.score-pop')?.remove();
+  const s = document.createElement('span'); s.className = 'score-pop'; s.textContent = `+${fmtInt(n)}`; cell.append(s);
+  countUp($('#hudScore'), state.score);
+  setTimeout(() => s.remove(), 1700);
+}
+function confetti() {
+  const box = $('#confetti'); box.textContent = '';
+  if (reduceMotion.matches) return;
+  const cols = ['buoy', 'vec-boat', 'vec-result', 'vec-current', 'sand', 'foam'];
+  for (let i = 0; i < 48; i++) {
+    const c = document.createElement('i');
+    const ang = rand(-Math.PI, 0), dist = rand(120, 320);
+    c.style.cssText = `--x:${Math.cos(ang) * dist * 1.4}px;--y:${Math.sin(ang) * dist + rand(160, 320)}px;--r:${rint(-720, 720)}deg;--d:${rand(0, 0.15)}s;background:var(--${pick(cols)});width:${rint(6, 10)}px;height:${rint(10, 16)}px`;
+    box.append(c);
+  }
+}
+
+function retry() {
+  closePop();
+  run = null; state.phase = 'aim';
+  document.querySelectorAll('#hudRings .ring').forEach(r => r.classList.remove('hud-lose'));
+  renderHud();
+  setControlsEnabled(true);
+  const lk = state.p.lock;
+  (lk && lk.kind === 'speed' ? els.aN : els.sN).focus({ preventScroll: true });
+}
+
+/* ---------- Results card ---------- */
+const ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function fnv(str, seed) { let h = (0x811c9dc5 ^ seed) >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+function enc(h, n) { let s = ''; for (let i = 0; i < n; i++) { s += ALPH[h % 31]; h = Math.floor(h / 31); } return s; }
+function runCode(runId, level, score, date) {
+  const key = `${String(runId).toLowerCase().trim()}|${level}|${score}|${date}|rcg-v3-points`;
+  return `RC-${enc(fnv(key, 0x2f6b), 4)}-${enc(fnv(key, 0x9e37), 4)}`;
+}
+function localDate(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+
+function endRun() {
+  state.endedAt = Date.now();
+  store.set('rcg-best', String(Math.max(+(store.get('rcg-best') || 0), state.level)));
+  store.set('rcg-best-score', String(Math.max(+(store.get('rcg-best-score') || 0), state.score)));
+  showScreen('end');
+  renderEnd();
+}
+
+function renderEnd() {
+  const lvl = state.level, cleared = lvl - 1;
+  const date = localDate(new Date(state.endedAt || Date.now()));
+  const code = runCode(state.runId, lvl, state.score, date);
+  $('#eLevel').textContent = lvl;
+  $('#eScore').textContent = fmtInt(state.score);
+  $('#eRun').textContent = `Run ID ${state.runId}`;
+  $('#eSummary').textContent = cleared === 0 ? 'Every pilot starts somewhere. Play again!' : `Cleared ${cleared} river${cleared === 1 ? '' : 's'} before the current won.`;
+  $('#eCleared').textContent = cleared;
+  $('#eLaunches').textContent = state.launches;
+  $('#eAcc').textContent = state.launches ? `${Math.round(100 * cleared / state.launches)}%` : '—';
+  $('#eHelp').textContent = state.helpUses;
+  const secs = Math.max(0, Math.round(((state.endedAt || Date.now()) - state.startedAt) / 1000));
+  $('#eTime').textContent = mmss(secs);
+  $('#eCode').textContent = code;
+  const when = new Date(state.endedAt || Date.now());
+  $('#eDate').textContent = `${date} at ${when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+  $('#eCopySrc').value = `River Crossing Gauntlet | Run ${state.runId} | Level ${lvl} | Score ${state.score} | ${date} | Code ${code}`;
+  $('#copyMsg').textContent = '';
+  const tb = $('#eLog'); tb.textContent = '';
+  for (const e of state.log) {
+    const tr = document.createElement('tr');
+    for (const [txt, cls] of [[e.level, 'num'], [e.type + (e.helped ? ' (chart)' : ''), ''], [e.tries, 'num'], [e.cleared ? `+${fmtInt(e.pts)}` : 'Out of rings', e.cleared ? 'num' : '']]) {
+      const td = document.createElement('td'); td.textContent = txt; if (cls) td.className = cls; tr.append(td);
+    }
+    tb.append(tr);
+  }
+  const p = state.p;
+  if (p) {
+    $('#eLastGoal').textContent = `Level ${p.level}: ${goalText(p)}`;
+    $('#eLastGivens').textContent = givensRows(p).map(r => `${r[0]} = ${r[1]}`).join(' · ');
+    $('#eLastAnswer').textContent = `${isMulti(p) || p.lock ? 'Answer' : 'One answer'}: v = ${f(p.sol.v, 2)} m/s, θ = ${f(p.sol.th, 1)}°`;
+    $('#eLastCard').hidden = false;
+  } else $('#eLastCard').hidden = true;
+  $('#eBest').textContent = `Best on this device: level ${store.get('rcg-best') || lvl}, ${fmtInt(+(store.get('rcg-best-score') || state.score))} points.`;
+}
+
+function renderBest() {
+  const bl = +(store.get('rcg-best') || 0), bs = +(store.get('rcg-best-score') || 0);
+  $('#bestRow').innerHTML = bl ? `<span class="badge">Best level ${bl}</span><span class="badge">High score ${fmtInt(bs)}</span>` : '';
+}
+
+$('#btnCopy').addEventListener('click', () => {
+  const txt = $('#eCopySrc').value;
+  const fallback = () => { const ta = $('#eCopySrc'); ta.focus(); ta.select(); $('#copyMsg').textContent = 'Selected. Press Ctrl+C (⌘C) to copy.'; };
+  try { navigator.clipboard.writeText(txt).then(() => { $('#copyMsg').textContent = 'Copied!'; }, fallback); } catch { fallback(); }
+});
+$('#btnAgain').addEventListener('click', () => { showScreen('start'); renderBest(); $('#btnStart').focus(); });
+$('#btnStart').addEventListener('click', startRun);
+$('#controls').addEventListener('submit', launch);
+$('#vDate').value = localDate();
+$('#btnVerify').addEventListener('click', () => {
+  const rid = $('#vRun').value.trim().toUpperCase(), lvl = parseInt($('#vLevel').value, 10), sc = parseInt($('#vScore').value, 10), date = $('#vDate').value, code = $('#vCode').value.trim().toUpperCase();
+  const out = $('#verifyOut');
+  if (!rid || !lvl || !(sc >= 0) || !date || !code) { out.style.color = 'var(--bad)'; out.textContent = 'Fill in all five fields.'; return; }
+  const ok = runCode(rid, lvl, sc, date) === code;
+  out.style.color = ok ? 'var(--good)' : 'var(--bad)';
+  out.textContent = ok ? `Valid. Run ${rid} reached level ${lvl} with ${fmtInt(sc)} points on ${date}.` : 'No match. Check the run ID, level, score and date.';
+});
+
+/* ---------- Canvas ---------- */
+const cv = $('#river'), ctx = cv.getContext('2d');
+let Wp = 0, Hp = 0, dpr = 1, clock = 0;
+function resize() {
+  const r = cv.getBoundingClientRect();
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  Wp = r.width; Hp = r.height;
+  cv.width = Math.max(1, Math.round(Wp * dpr)); cv.height = Math.max(1, Math.round(Hp * dpr));
+}
+new ResizeObserver(resize).observe(cv);
+
+const C = {};
+const TOKENS = ['paper', 'panel', 'ink', 'ink-soft', 'water', 'water-deep', 'foam', 'sand', 'grass', 'wood', 'rock', 'buoy', 'vec-boat', 'vec-current', 'vec-result', 'good', 'bad'];
+function readColors() { const cs = getComputedStyle(document.documentElement); for (const k of TOKENS) C[k] = cs.getPropertyValue('--' + k).trim(); }
+
+const streaks = Array.from({ length: 46 }, () => ({ u: Math.random(), v: rand(0.05, 0.95), l: rand(10, 22) }));
+const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+
+function niceStep(x) { const p = 10 ** Math.floor(Math.log10(x)); const n = x / p; return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p; }
+
+function viewTarget(p) {
+  const xs = [0];
+  if (p.tg.x != null) xs.push(p.tg.x);
+  if (p.type === 'time' || p.type === 'line') xs.push(p.c * (p.tg.t || 0) * 1.15, p.W * 0.9);
+  if (p.hazard) xs.push(p.xFall);
+  const span0 = Math.max(...xs) - Math.min(...xs) + p.W;
+  if (run) xs.push(clamp(run.res.pos(run.res.tEnd).x, -4 * span0, 5 * span0));
+  let xMin = Math.min(...xs), xMax = Math.max(...xs);
+  const span = Math.max(xMax - xMin, p.W * 0.8);
+  xMin -= span * 0.14;
+  xMax += (p.hazard && xMax === p.xFall) ? span * 0.07 : span * 0.14;
+  const bankMin = Math.max(30, Hp * 0.12);
+  const s = Math.min((Hp - 2 * bankMin) / p.W, Wp / (xMax - xMin));
+  const extra = Wp / s - (xMax - xMin);
+  return { s, left: xMin - extra * 0.35, top: (Hp - p.W * s) / 2 };
+}
+
+function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+function tag(text, x, y, o = {}) {
+  const size = o.size || (Wp < 500 ? 11 : 12);
+  ctx.font = `${o.weight || 500} ${size}px ${MONO}`;
+  const w = ctx.measureText(text).width, h = size + 8, px = 6;
+  let x0 = o.align === 'right' ? x - w - px * 2 : o.align === 'center' ? x - w / 2 - px : x;
+  if (!o.free) x0 = clamp(x0, 4, Math.max(4, Wp - w - px * 2 - 4));
+  ctx.globalAlpha = o.bgAlpha ?? 0.88; ctx.fillStyle = o.bg || C.panel; rr(x0, y - h / 2, w + px * 2, h, 4); ctx.fill();
+  ctx.globalAlpha = 1; ctx.fillStyle = o.color || C.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + px, y + 0.5);
+}
+function arrow(x1, y1, x2, y2, color, lw = 3) {
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy); if (L < 3) return;
+  const ux = dx / L, uy = dy / L, hl = Math.min(13, L * 0.45), hw = hl * 0.55, bx = x2 - ux * hl, by = y2 - uy * hl;
+  for (const pass of [0, 1]) {
+    ctx.strokeStyle = ctx.fillStyle = pass ? color : C.panel;
+    ctx.lineWidth = pass ? lw : lw + 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(bx, by); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(bx - uy * hw, by + ux * hw); ctx.lineTo(bx + uy * hw, by - ux * hw); ctx.closePath();
+    if (!pass) { ctx.lineWidth = 3; ctx.stroke(); }
+    ctx.fill();
+  }
+}
+function boatShape(x, y, thDeg, L) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-thDeg * DEG);
+  const B = L * 0.42;
+  ctx.beginPath(); ctx.moveTo(L * 0.55, 0);
+  ctx.quadraticCurveTo(L * 0.25, -B * 0.62, -L * 0.1, -B / 2); ctx.lineTo(-L * 0.45, -B * 0.45);
+  ctx.lineTo(-L * 0.45, B * 0.45); ctx.lineTo(-L * 0.1, B / 2); ctx.quadraticCurveTo(L * 0.25, B * 0.62, L * 0.55, 0); ctx.closePath();
+  ctx.fillStyle = C.panel; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = C.ink; ctx.stroke();
+  ctx.fillStyle = C.buoy; ctx.fillRect(-L * 0.3, -B * 0.2, L * 0.28, B * 0.4);
+  ctx.restore();
+}
+
+function draw(dt) {
+  const p = state.p; if (!p || Wp < 10 || Hp < 10) return;
+  readColors();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const tv = viewTarget(p);
+  if (!view || reduceMotion.matches) view = { ...tv };
+  else { const k = 1 - Math.exp(-dt * 5); view.s += (tv.s - view.s) * k; view.left += (tv.left - view.left) * k; view.top += (tv.top - view.top) * k; }
+  const X = x => (x - view.left) * view.s, Y = y => view.top + (p.W - y) * view.s;
+  const rTop = Y(p.W), rBot = Y(0), rH = rBot - rTop;
+  const fx = p.hazard ? X(p.xFall) : Infinity;
+
+  ctx.fillStyle = C.grass; ctx.fillRect(0, 0, Wp, Hp);
+  ctx.fillStyle = C.sand; ctx.fillRect(0, rTop - 9, Wp, 9); ctx.fillRect(0, rBot, Wp, 9);
+  ctx.fillStyle = C.water; ctx.fillRect(0, rTop, Wp, rH);
+
+  const rate = run && !run.done ? run.rate : 1.6;
+  const du = reduceMotion.matches ? 0 : p.c * view.s * rate * dt / Math.max(Wp, 1);
+  ctx.strokeStyle = C.foam; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.4;
+  for (const s of streaks) {
+    s.u = (s.u + du) % 1;
+    const sx = s.u * (Wp + 40) - 20, sy = rTop + s.v * rH;
+    if (sx > fx - 6) continue;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + s.l, sy); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  if (fx < Wp + 20) {
+    ctx.fillStyle = C['water-deep']; ctx.fillRect(fx, rTop, Wp - fx, rH);
+    ctx.strokeStyle = C.foam; ctx.lineWidth = 2;
+    for (let yy = rTop + 3; yy < rBot; yy += 6) {
+      const j = Math.sin(yy * 0.8 + clock * 7) * 2.5;
+      ctx.beginPath(); ctx.moveTo(fx - 2 + j, yy); ctx.lineTo(fx + 9 + j, yy + 3); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.35;
+    for (let xx = fx + 18; xx < Wp; xx += 14) { ctx.beginPath(); ctx.moveTo(xx, rTop); ctx.lineTo(xx, rBot); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    tag('FALLS', fx + 4, rBot + 24, { color: C.bad, weight: 600 });
+  }
+
+  const visW = Wp / view.s, step = niceStep(visW / (Wp < 500 ? 5 : 7));
+  ctx.font = `11px ${MONO}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let x = Math.ceil(view.left / step) * step; x < view.left + visW; x += step) {
+    const sx = X(x); if (sx < 14 || sx > Wp - 14) continue;
+    ctx.strokeStyle = C.ink; ctx.globalAlpha = 0.55; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(sx, rBot + 9); ctx.lineTo(sx, rBot + 15); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.fillStyle = C.ink;
+    if (!(fx < Wp && Math.abs(sx - fx) < 50)) ctx.fillText(String(rnd(x, 3)).replace(/^-0$/, '0'), sx, rBot + 16);
+  }
+
+  for (const rk of p.rocks) {
+    const sx = X(rk.x); if (sx < -10 || sx > Math.min(Wp, fx) + 10) continue;
+    ctx.beginPath(); ctx.arc(sx, rTop + rk.dy, rk.r, 0, Math.PI * 2);
+    ctx.fillStyle = C.rock; ctx.fill(); ctx.strokeStyle = C.ink; ctx.globalAlpha = 0.35; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  if (isDock(p)) {
+    const tol = tolFor(p, p.tg.x, 'm');
+    const cx = X(p.tg.x), w = Math.max(10, 2 * tol * view.s);
+    ctx.fillStyle = C.wood; ctx.fillRect(cx - w / 2, rTop - 14, w, 22);
+    ctx.strokeStyle = C.ink; ctx.globalAlpha = 0.35; ctx.lineWidth = 1;
+    for (let yy = rTop - 10; yy < rTop + 8; yy += 5) { ctx.beginPath(); ctx.moveTo(cx - w / 2, yy); ctx.lineTo(cx + w / 2, yy); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    tag(`DOCK ${nf(p, p.tg.x)} m`, cx, rTop > 64 ? rTop - 28 : rTop + 24, { align: 'center', color: C.buoy, weight: 600 });
+  }
+
+  if (p.type === 'line' || p.type === 'lineDock') {
+    const tol = tolFor(p, p.tg.y, 'm'), yy = Y(p.tg.y);
+    ctx.fillStyle = C.buoy; ctx.globalAlpha = 0.13; ctx.fillRect(0, Y(p.tg.y + tol), Math.min(Wp, fx), Math.max(2, 2 * tol * view.s)); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.buoy; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(Math.min(Wp, fx), yy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = C.buoy;
+    for (let xx = 18; xx < Math.min(Wp, fx); xx += 42) { ctx.beginPath(); ctx.arc(xx, yy, 3.5, 0, Math.PI * 2); ctx.fill(); }
+    tag(`${nf(p, p.tg.y)} m out · t = ${nf(p, p.tg.t)} s`, Math.max(X(0) + 26, 40), yy - 15, { color: C.buoy, weight: 600 });
+  }
+  if (p.type === 'buoy') {
+    const bx = X(p.tg.x), by = Y(p.tg.y), R = Math.max(8, buoyR(p) * view.s);
+    ctx.fillStyle = C.buoy; ctx.globalAlpha = 0.15; ctx.beginPath(); ctx.arc(bx, by, R, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.buoy; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(bx, by, R, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fillStyle = C.buoy; ctx.fill();
+    ctx.fillStyle = C.foam; ctx.fillRect(bx - 6, by - 1.5, 12, 3);
+    tag(`BUOY · t = ${nf(p, p.tg.t)} s`, bx, by - R - 14, { align: 'center', color: C.buoy, weight: 600 });
+  }
+
+  const sx0 = X(0), sy0 = rBot;
+  ctx.fillStyle = C.wood; ctx.fillRect(sx0 - 8, sy0 - 4, 16, 14);
+
+  const dimX = Math.max(16, sx0 - 30);
+  ctx.strokeStyle = C.foam; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(dimX, rTop + 2); ctx.lineTo(dimX, rBot - 2); ctx.stroke();
+  for (const [yy, d] of [[rTop + 2, 1], [rBot - 2, -1]]) { ctx.beginPath(); ctx.moveTo(dimX, yy); ctx.lineTo(dimX - 4, yy + 7 * d); ctx.moveTo(dimX, yy); ctx.lineTo(dimX + 4, yy + 7 * d); ctx.stroke(); }
+  ctx.save(); ctx.translate(dimX, (rTop + rBot) / 2); ctx.rotate(-Math.PI / 2);
+  tag(`W = ${f(p.W, p.dec)} m`, 0, 0, { align: 'center', free: true });
+  ctx.restore();
+
+  const aim = aimValues();
+  const th = run ? run.th : (isFinite(aim.th) ? aim.th : 90);
+  const vIn = run ? run.v : (isFinite(aim.v) ? aim.v : 0);
+  let bx = sx0, by = sy0;
+  if (run) {
+    const q = run.res.pos(run.tSim); bx = X(q.x); by = Y(q.y);
+    ctx.strokeStyle = C.foam; ctx.lineWidth = 2; ctx.setLineDash([3, 5]);
+    ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
+    const tc = checkTime(p);
+    if (tc != null && run.tSim >= Math.min(tc, run.res.tEnd)) {
+      const m = run.res.pos(tc), mx = X(m.x), my = Y(m.y);
+      if (p.type === 'buoy') { ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(X(p.tg.x), Y(p.tg.y)); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(mx, my, 5, 0, Math.PI * 2); ctx.fillStyle = C.ink; ctx.fill();
+      ctx.strokeStyle = C.panel; ctx.lineWidth = 1.5; ctx.stroke();
+      tag(`you at ${nf(p, tc)} s`, mx + 10, my + 14);
+    }
+  }
+
+  const k = (Hp * 0.3) / p.vScale, cap = Hp * 0.55;
+  const hx = clamp(vIn * k, 0, cap) * Math.cos(th * DEG), hy = -clamp(vIn * k, 0, cap) * Math.sin(th * DEG);
+  if (!run) {
+    ctx.strokeStyle = C.ink; ctx.globalAlpha = 0.75; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx0 + 90, sy0); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(sx0, sy0, 38, 0, -th * DEG, true); ctx.stroke(); ctx.globalAlpha = 1;
+    arrow(sx0, sy0, sx0 + hx, sy0 + hy, C['vec-boat'], 3.5);
+    const la = (th / 2) * DEG;
+    tag(`θ = ${f(th, 1)}°`, sx0 + Math.cos(la) * 54, sy0 - Math.sin(la) * 54 - 4, { size: 12, weight: 600 });
+    tag(`v = ${f(vIn, 2)} m/s`, sx0 + hx + 8, sy0 + hy - 12, { color: C['vec-boat'], weight: 600 });
+  } else {
+    const cx = clamp(p.c * k, 0, cap);
+    arrow(bx, by, bx + hx, by + hy, C['vec-boat'], 3);
+    arrow(bx + hx, by + hy, bx + hx + cx, by + hy, C['vec-current'], 3);
+    arrow(bx, by, bx + hx + cx, by + hy, C['vec-result'], 3);
+  }
+  boatShape(bx, by, th, clamp(Hp * 0.065, 18, 30));
+
+  const tNow = run ? run.tSim : 0;
+  const timeGoal = p.type === 'time' || p.type === 'timeDock';
+  tag(`t = ${f(tNow, 2)} s${timeGoal ? ` · target ${nf(p, p.tg.t)} s` : ''}`, 8, 15, { weight: 600 });
+  tag(`current ${f(p.c, p.dec)} m/s →`, Wp - 8, 15, { align: 'right', color: C['vec-current'], weight: 600 });
+
+  if (run && run.done && run.res.falls) tag('Over the falls!', Math.min(fx, Wp) - 10, (rTop + rBot) / 2, { align: 'right', size: 16, weight: 600, color: C.bad });
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+  if (state.screen === 'play' && state.p) {
+    if (state.phase === 'aim' && !document.hidden) { state.aimTime += dt; renderBonus(false); }
+    if (run && !run.done) {
+      run.tSim += dt * run.rate;
+      if (run.tSim >= run.res.tEnd) { run.tSim = run.res.tEnd; run.done = true; draw(dt); finishRun(); }
+    }
+    draw(dt);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Boot (keeps a run going across page updates) ---------- */
+window.claude?.hot?.snapshot?.(() => ({ state: JSON.parse(JSON.stringify(state)) }));
+function boot(data) {
+  renderBest();
+  if (data && data.state && data.state.screen && data.state.p) {
+    Object.assign(state, data.state);
+    if (!Array.isArray(state.chartVals)) state.chartVals = [{}, {}];
+    if (state.screen === 'play') {
+      const lastLog = state.log[state.log.length - 1];
+      if (state.phase === 'result' && lastLog && lastLog.cleared && lastLog.level === state.level) {
+        Object.assign(state, { level: state.level + 1, tries: 0, aimTime: 0, helped: false, chartOpen: false, chartTab: 0, chartVals: [{}, {}] });
+        state.p = makeProblem(state.level);
+      }
+      state.phase = 'aim'; run = null;
+      if (state.lives <= 0) { showScreen('end'); renderEnd(); }
+      else { showScreen('play'); renderMission(); renderHud(); renderChart(); }
+    } else if (state.screen === 'end') { showScreen('end'); renderEnd(); }
+    else showScreen('start');
+  } else showScreen('start');
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+})();
+</script>
