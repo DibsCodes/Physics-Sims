@@ -107,9 +107,13 @@ input[type="text"], input[type="number"], input[type="date"] { font: 500 1rem va
 .how span { font-size: .86rem; color: var(--ink-soft); }
 .teacher { width: min(820px, 100%); text-align: left; padding: 8px 14px; }
 .teacher summary { cursor: pointer; font-weight: 600; font-size: .88rem; color: var(--ink-soft); }
-.teacher-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 10px; align-items: end; }
-.teacher-grid label { display: grid; gap: 3px; font-size: .8rem; font-weight: 700; }
-#verifyOut { margin: 8px 0 2px; font-weight: 700; }
+.teacher-row { display: flex; gap: 8px; margin-top: 10px; }
+.teacher-row input { flex: 1; font-size: 1rem; text-transform: uppercase; }
+.vres { margin: 10px 0 2px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid; }
+.vres.ok { border-color: var(--good); background: var(--good-bg); }
+.vres.bad { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); font-weight: 600; }
+.vres b { display: block; color: var(--good); margin-bottom: 4px; }
+.vres ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: .92rem; }
 #verifyOut:empty { display: none; }
 .svg-sky { fill: var(--sky); } .svg-grass { fill: var(--grass); } .svg-dirt { fill: var(--dirt); } .svg-wood { fill: var(--wood); }
 .svg-metal { fill: var(--metal); } .svg-ball { fill: var(--ball); }
@@ -251,31 +255,21 @@ input[type="text"], input[type="number"], input[type="date"] { font: 500 1rem va
 @keyframes burst { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
 
 /* ---------- End ---------- */
-.end-inner { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 14px; align-content: center; max-width: 1180px; margin: 0 auto;
+.end-inner { min-height: 100%; display: grid; gap: 14px; align-content: center; width: min(560px, 100%); margin: 0 auto;
   padding: 14px max(16px, env(safe-area-inset-right, 0px)) 14px max(16px, env(safe-area-inset-left, 0px)); }
-.end-main { display: grid; gap: 12px; padding: 18px 20px; }
+.end-main { display: grid; gap: 14px; padding: 20px 22px; text-align: center; }
+.end-title { font: 800 2.4rem/.95 var(--font-display); text-transform: uppercase; letter-spacing: .02em; }
 .end-big { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .end-big div { display: grid; gap: 2px; }
 .end-big b { font: 800 clamp(2.8rem, 6vw, 4.4rem)/.9 var(--font-display); font-variant-numeric: tabular-nums; }
 .end-big b small { font-size: .45em; color: var(--ink-soft); margin-left: 4px; }
 .end-big .score b { color: var(--accent); }
-.run-line { font-weight: 600; }
-.stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.stat { display: grid; gap: 1px; background: var(--paper); border-radius: 8px; padding: 6px 8px; }
-.stat b { font: 600 1.05rem var(--font-mono); font-variant-numeric: tabular-nums; }
-.stat .label { font-size: .58rem; }
+.code-box { display: grid; gap: 10px; padding: 14px; border: 2px dashed var(--ink-soft); border-radius: 12px; }
+.code { width: 100%; text-align: center; font: 700 clamp(1.15rem, 4.6vw, 1.6rem) var(--font-mono); letter-spacing: .05em; border: 0; background: transparent; color: var(--ink); padding: 2px; }
+.code-box .btn-go { width: 100%; }
+.end-actions { display: flex; justify-content: center; }
 .last-goal { margin: 6px 0 2px; font-weight: 600; }
 .last-ans { margin: 6px 0 0; font-family: var(--font-mono); font-size: .9rem; }
-.code-box { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 10px 12px; border: 2px dashed var(--ink-soft); border-radius: 10px; }
-.code { font: 600 1.5rem var(--font-mono); letter-spacing: .06em; }
-.copy-src { width: 100%; font: .8rem var(--font-mono); padding: 7px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); resize: none; }
-.actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.end-side { display: grid; gap: 12px; align-content: start; min-height: 0; }
-.log { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .86rem; }
-.log th { text-align: left; font-size: .64rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); font-weight: 700; padding: 0 8px 5px 0; }
-.log td { padding: 5px 8px 5px 0; border-top: 1px solid var(--rule); vertical-align: top; }
-.log td.num { font-family: var(--font-mono); }
-.log td small { display: block; color: var(--ink-soft); font-family: var(--font-mono); font-size: .76rem; }
 
 /* ---------- Phone ---------- */
 @media (max-width: 720px) {
@@ -306,8 +300,7 @@ input[type="text"], input[type="number"], input[type="date"] { font: 500 1rem va
   .how li { padding: 8px 10px; }
   .start-inner { gap: 12px; justify-content: flex-start; }
   .btn-xl { font-size: 1.7rem; padding: 12px 48px; }
-  .end-inner { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 10px; }
-  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .end-inner { align-content: start; padding: 10px; }
   .pop-card { padding: 14px 16px 16px; gap: 8px; }
   .pop-title { font-size: 1.9rem; } .pop-points { font-size: 3rem; } .pop-off { font-size: 2rem; }
 }
@@ -369,15 +362,11 @@ input[type="text"], input[type="number"], input[type="date"] { font: 500 1rem va
       </ol>
       <details class="card teacher">
         <summary>Teacher: check a results code</summary>
-        <div class="teacher-grid">
-          <label>Run ID<input type="text" id="vRun" autocomplete="off" placeholder="K7QM"></label>
-          <label>Level<input type="number" id="vLevel" min="1" max="15" step="1"></label>
-          <label>Score<input type="number" id="vScore" min="0" step="1"></label>
-          <label>Date<input type="date" id="vDate"></label>
-          <label>Code<input type="text" id="vCode" autocomplete="off" placeholder="PM-XXXX-XXXX"></label>
+        <div class="teacher-row">
+          <input type="text" id="vCode" autocomplete="off" spellcheck="false" aria-label="Results code" placeholder="Paste a code: PM-XXXXX-XXXXX-XXXXX">
           <button class="btn" type="button" id="btnVerify">Check</button>
         </div>
-        <p id="verifyOut" aria-live="polite"></p>
+        <div id="verifyOut" aria-live="polite"></div>
       </details>
     </div>
   </section>
@@ -484,46 +473,24 @@ input[type="text"], input[type="number"], input[type="date"] { font: 500 1rem va
   <section class="screen" id="screenEnd" hidden>
     <div class="end-inner">
       <div class="card end-main">
-        <div class="label" id="eKicker">Game over · results card</div>
+        <h2 class="end-title" id="eKicker">Game over</h2>
         <div class="end-big">
           <div><span class="label">Level reached</span><b><span id="eLevel">1</span><small>/ 15</small></b></div>
           <div class="score"><span class="label">Score</span><b id="eScore">0</b></div>
         </div>
-        <div><div class="run-line" id="eRun"></div><div class="hint" id="eSummary"></div></div>
-        <div class="stats">
-          <div class="stat"><span class="label">Cleared</span><b id="eCleared">0</b></div>
-          <div class="stat"><span class="label">Shots</span><b id="eShots">0</b></div>
-          <div class="stat"><span class="label">Accuracy</span><b id="eAcc">0%</b></div>
-          <div class="stat"><span class="label">Chart used</span><b id="eHelp">0</b></div>
-          <div class="stat"><span class="label">Time</span><b id="eTime">0:00</b></div>
-        </div>
+        <p class="hint" id="eSummary"></p>
         <div class="code-box">
-          <span class="label">Verification code</span>
-          <span class="code" id="eCode">PM-XXXX-XXXX</span>
-          <span class="hint" id="eDate"></span>
+          <span class="label">Your code</span>
+          <input class="code" id="eCode" readonly aria-label="Your results code" value="PM-XXXXX-XXXXX-XXXXX">
+          <button class="btn btn-go" type="button" id="btnCopy">Copy code</button>
+          <span class="hint" id="copyMsg" aria-live="polite">Paste it wherever your teacher asked.</span>
         </div>
-        <textarea class="copy-src" id="eCopySrc" rows="2" readonly aria-label="Results summary text"></textarea>
-        <div class="actions">
-          <button class="btn" type="button" id="btnCopy">Copy results</button>
-          <button class="btn btn-go" type="button" id="btnAgain">Play again</button>
-          <span class="hint" id="copyMsg" aria-live="polite"></span>
-        </div>
+        <div class="end-actions"><button class="btn" type="button" id="btnAgain">Play again</button></div>
       </div>
-
-      <div class="end-side">
-        <div class="card" id="eLastCard">
-          <div class="label">The shot that stopped you</div>
-          <p class="last-goal" id="eLastGoal"></p>
-          <p class="last-ans" id="eLastAnswer"></p>
-        </div>
-        <div class="card">
-          <div class="label" style="margin-bottom:6px">Shot log</div>
-          <table class="log">
-            <thead><tr><th>Lv</th><th>Question</th><th>Shots</th><th>Points</th></tr></thead>
-            <tbody id="eLog"></tbody>
-          </table>
-        </div>
-        <p class="hint" id="eBest"></p>
+      <div class="card" id="eLastCard">
+        <div class="label">The shot that stopped you</div>
+        <p class="last-goal" id="eLastGoal"></p>
+        <p class="last-ans" id="eLastAnswer"></p>
       </div>
     </div>
   </section>
@@ -810,7 +777,7 @@ function award() {
 }
 
 /* ---------- State ---------- */
-const state = { screen: 'start', runId: '', set: [], q: 1, p: null, score: 0, lives: LIVES, tries: 0, shots: 0, aimTime: 0, phase: 'aim',
+const state = { screen: 'start', code: '', set: [], q: 1, p: null, score: 0, lives: LIVES, tries: 0, shots: 0, aimTime: 0, phase: 'aim',
   aim: { v: 10, th: 45, h: 0, d: 0 }, log: [], startedAt: 0, endedAt: 0, helped: false, helpUses: 0, chartOpen: false, chartVals: {}, chartSeg: 'AC', downPos: true };
 let shot = null;
 const LOCK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 1 0-4 0z"/></svg>';
@@ -988,14 +955,8 @@ $('#btnChart').addEventListener('click', () => {
 $('#chartClose').addEventListener('click', () => { state.chartOpen = false; renderChart(); $('#btnChart').focus({ preventScroll: true }); });
 
 /* ---------- Flow ---------- */
-function newRunId() {
-  let id = '';
-  try { const a = new Uint32Array(4); crypto.getRandomValues(a); for (const n of a) id += ALPH[n % 31]; }
-  catch { for (let i = 0; i < 4; i++) id += pick(ALPH.split('')); }
-  return id;
-}
 function startRun() {
-  Object.assign(state, { runId: newRunId(), set: makeSet(), score: 0, lives: LIVES, shots: 0, log: [], helpUses: 0, startedAt: Date.now(), endedAt: 0 });
+  Object.assign(state, { code: '', set: makeSet(), score: 0, lives: LIVES, shots: 0, log: [], helpUses: 0, startedAt: Date.now(), endedAt: 0 });
   showScreen('play');
   newQuestion(1);
 }
@@ -1151,20 +1112,79 @@ function confetti() {
   }
 }
 
-/* ---------- Results card ---------- */
-const ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-function fnv(str, seed) { let h = (0x811c9dc5 ^ seed) >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
-function enc(h, n) { let s = ''; for (let i = 0; i < n; i++) { s += ALPH[h % 31]; h = Math.floor(h / 31); } return s; }
-function runCode(runId, level, score, date) {
-  const key = `${String(runId).toLowerCase().trim()}|${level}|${score}|${date}|pm-gauntlet-v2`;
-  return `PM-${enc(fnv(key, 0x2f6b), 4)}-${enc(fnv(key, 0x9e37), 4)}`;
+/* ---------- Results code ---------- */
+/* <results-code> — identical in every sim and in site/codes.js (build.sh checks this) */
+/* One code carries a whole result, so a teacher only pastes it. Format: XX-AAAAA-AAAAA-AAAAA =
+   prefix + 11 base-31 payload characters + a 4-character checksum, so typos and edited codes are rejected.
+   The payload packs the fields below (53 bits max) plus a random tag, so two runs rarely produce the same code. */
+const CODE_ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const CODE_FORMATS = {
+  PM: { name: 'Projectile Motion', levels: 15, salt: 'pm-code-v1', seed: 0x5bd1,
+    fields: [['level', 5], ['won', 1], ['score', 15], ['day', 12], ['chart', 4], ['mins', 7], ['tag', 9]] },
+  RC: { name: 'River Crossing Gauntlet', levels: 0, salt: 'rc-code-v1', seed: 0x3a97,
+    fields: [['level', 6], ['score', 17], ['day', 12], ['chart', 4], ['mins', 7], ['tag', 7]] },
+};
+const CODE_EPOCH = Date.UTC(2026, 0, 1), CODE_DAY = 864e5;
+function codeHash(str, seed) { let h = (0x811c9dc5 ^ seed) >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+function codeEnc(h, n) { let s = ''; for (let i = 0; i < n; i++) { s += CODE_ALPH[h % 31]; h = Math.floor(h / 31); } return s; }
+const codeCheck = (fmt, body) => codeEnc(codeHash(`${body}|${fmt.salt}`, fmt.seed), 4);
+const codeDay = d => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - CODE_EPOCH) / CODE_DAY);
+function makeCode(key, o) {
+  const fmt = CODE_FORMATS[key];
+  let n = 0, mul = 1;
+  o = { ...o, tag: Math.floor(Math.random() * 2 ** fmt.fields.find(f => f[0] === 'tag')[1]) };
+  for (const [k, bits] of fmt.fields) { n += Math.max(0, Math.min(2 ** bits - 1, Math.round(o[k] || 0))) * mul; mul *= 2 ** bits; }
+  let body = '';
+  for (let i = 0; i < 11; i++) { body += CODE_ALPH[n % 31]; n = Math.floor(n / 31); }
+  const c = body + codeCheck(fmt, body);
+  return `${key}-${c.slice(0, 5)}-${c.slice(5, 10)}-${c.slice(10)}`;
 }
-function localDate(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function readCode(str) {
+  const t = String(str).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const tries = [];
+  if (t.length === 17 && CODE_FORMATS[t.slice(0, 2)]) tries.push([t.slice(0, 2), t.slice(2)]);
+  if (t.length === 15) for (const key of Object.keys(CODE_FORMATS)) tries.push([key, t]);
+  for (const [key, s] of tries) {
+    const fmt = CODE_FORMATS[key], body = s.slice(0, 11);
+    if ([...s].some(ch => !CODE_ALPH.includes(ch)) || codeCheck(fmt, body) !== s.slice(11)) continue;
+    let n = 0;
+    for (let i = 10; i >= 0; i--) n = n * 31 + CODE_ALPH.indexOf(body[i]);
+    const total = fmt.fields.reduce((a, [, b]) => a + b, 0);
+    if (n >= 2 ** total) continue;
+    const o = { key, fmt };
+    for (const [k, bits] of fmt.fields) { o[k] = n % 2 ** bits; n = Math.floor(n / 2 ** bits); }
+    if (o.level < 1 || (fmt.levels && o.level > fmt.levels)) continue;
+    return o;
+  }
+  return null;
+}
+// HTML for a teacher's check box. showErrors: say "not valid" (on Check / Enter) instead of staying quiet while typing.
+function codeResultHtml(raw, showErrors) {
+  if (!String(raw).trim()) return '';
+  const o = readCode(raw);
+  if (!o) return showErrors ? '<div class="vres bad">That code isn\'t valid. Check that it was copied completely.</div>' : '';
+  const num = x => Number(x).toLocaleString('en-US');
+  const max = n => (k => o[k] === 2 ** o.fmt.fields.find(f => f[0] === k)[1] - 1)(n);
+  const date = new Date(CODE_EPOCH + o.day * CODE_DAY).toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  const rows = [
+    o.won ? `Cleared all ${o.fmt.levels} levels` : `Reached level ${o.level}${o.fmt.levels ? ` of ${o.fmt.levels}` : ''} (cleared ${o.level - 1})`,
+    `Score: ${num(o.score)}${max('score') ? '+' : ''}`,
+    `Chart helper used: ${o.chart}${max('chart') ? '+' : ''} time${o.chart === 1 ? '' : 's'}`,
+    `Time playing: ${max('mins') ? '2+ hours' : `${o.mins} min`}`,
+    `Played: ${date}`,
+  ];
+  return `<div class="vres ok"><b>✓ Valid code · ${o.fmt.name}</b><ul>${rows.map(r => `<li>${r}</li>`).join('')}</ul></div>`;
+}
+/* </results-code> */
 const clearedCount = () => state.log.filter(e => e.cleared).length;
 
 function endRun() {
   closePop();
   state.endedAt = Date.now();
+  state.code = makeCode('PM', {
+    level: state.q, won: clearedCount() === N_Q ? 1 : 0, score: state.score, day: codeDay(new Date(state.endedAt)),
+    chart: state.helpUses, mins: Math.round((state.endedAt - state.startedAt) / 60000),
+  });
   store.set('pm-best', String(Math.max(+(store.get('pm-best') || 0), state.q)));
   store.set('pm-best-score', String(Math.max(+(store.get('pm-best-score') || 0), state.score)));
   showScreen('end');
@@ -1172,33 +1192,20 @@ function endRun() {
 }
 function renderEnd() {
   const lvl = state.q, cleared = clearedCount(), won = cleared === N_Q;
-  const date = localDate(new Date(state.endedAt || Date.now()));
-  const code = runCode(state.runId, lvl, state.score, date);
-  $('#eKicker').textContent = won ? 'Gauntlet cleared · results card' : 'Game over · results card';
+  $('#eKicker').textContent = won ? 'Gauntlet cleared!' : 'Game over';
   $('#eLevel').textContent = lvl;
   $('#eScore').textContent = fmtInt(state.score);
-  $('#eRun').textContent = `Run ID ${state.runId}`;
   $('#eSummary').textContent = won
     ? (state.lives === LIVES ? `All ${N_Q} levels without losing a cannonball. Clean sweep!` : `All ${N_Q} levels cleared with ${state.lives} cannonball${state.lives === 1 ? '' : 's'} to spare.`)
     : cleared === 0 ? 'Every gunner starts somewhere. Play again!' : `Cleared ${cleared} level${cleared === 1 ? '' : 's'} before running out of cannonballs.`;
-  $('#eCleared').textContent = `${cleared}/${N_Q}`;
-  $('#eShots').textContent = state.shots;
-  $('#eAcc').textContent = state.shots ? `${Math.round(100 * cleared / state.shots)}%` : '—';
-  $('#eHelp').textContent = state.helpUses;
-  $('#eTime').textContent = mmss(Math.max(0, Math.round(((state.endedAt || Date.now()) - state.startedAt) / 1000)));
-  $('#eCode').textContent = code;
-  const when = new Date(state.endedAt || Date.now());
-  $('#eDate').textContent = `${date} at ${when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
-  $('#eCopySrc').value = `Projectile Motion | Run ${state.runId} | Level ${lvl} | Score ${state.score} | ${date} | Code ${code}`;
-  $('#copyMsg').textContent = '';
-  $('#eLog').innerHTML = state.log.map(e => `<tr><td class="num">${e.n}</td><td>${esc(e.label)}${e.helped ? ' · chart' : ''}<small>${esc(e.ans)}</small></td><td class="num">${e.tries}</td><td class="${e.cleared ? 'num' : ''}">${e.cleared ? `+${fmtInt(e.pts)}` : 'Out of cannonballs'}</td></tr>`).join('');
+  $('#eCode').value = state.code;
+  $('#copyMsg').textContent = 'Paste it wherever your teacher asked.';
   const p = state.p;
   if (!won && p) {
     $('#eLastGoal').textContent = `Level ${p.n}: ${goalText(p)}`;
     $('#eLastAnswer').textContent = `Answer: ${answerText(p)}`;
     $('#eLastCard').hidden = false;
   } else $('#eLastCard').hidden = true;
-  $('#eBest').textContent = `Best on this device: level ${store.get('pm-best') || lvl}, ${fmtInt(+(store.get('pm-best-score') || state.score))} points.`;
 }
 function renderBest() {
   const bl = +(store.get('pm-best') || 0), bs = +(store.get('pm-best-score') || 0);
@@ -1206,22 +1213,20 @@ function renderBest() {
 }
 
 $('#btnCopy').addEventListener('click', () => {
-  const txt = $('#eCopySrc').value;
-  const fallback = () => { const ta = $('#eCopySrc'); ta.focus(); ta.select(); $('#copyMsg').textContent = 'Selected. Press Ctrl+C (⌘C) to copy.'; };
-  try { navigator.clipboard.writeText(txt).then(() => { $('#copyMsg').textContent = 'Copied!'; }, fallback); } catch { fallback(); }
+  const msg = $('#copyMsg');
+  const fallback = () => { const el = $('#eCode'); el.focus(); el.select(); msg.textContent = 'Selected. Press Ctrl+C (⌘C) to copy.'; };
+  try { navigator.clipboard.writeText(state.code).then(() => { msg.textContent = 'Copied! Now paste it wherever your teacher asked.'; }, fallback); } catch { fallback(); }
 });
+$('#eCode').addEventListener('focus', e => e.target.select());
 $('#btnAgain').addEventListener('click', () => { showScreen('start'); renderBest(); $('#btnStart').focus(); });
 $('#btnStart').addEventListener('click', startRun);
 $('#controls').addEventListener('submit', fire);
-$('#vDate').value = localDate();
-$('#btnVerify').addEventListener('click', () => {
-  const rid = $('#vRun').value.trim().toUpperCase(), lvl = parseInt($('#vLevel').value, 10), sc = parseInt($('#vScore').value, 10), date = $('#vDate').value, code = $('#vCode').value.trim().toUpperCase();
-  const out = $('#verifyOut');
-  if (!rid || !lvl || !(sc >= 0) || !date || !code) { out.style.color = 'var(--bad)'; out.textContent = 'Fill in all five fields.'; return; }
-  const ok = runCode(rid, lvl, sc, date) === code;
-  out.style.color = ok ? 'var(--good)' : 'var(--bad)';
-  out.textContent = ok ? `Valid. Run ${rid} reached level ${lvl} with ${fmtInt(sc)} points on ${date}.` : 'No match. Check the run ID, level, score and date.';
-});
+
+// Teacher check: paste a code (from either sim), see the result.
+const verify = showErrors => { $('#verifyOut').innerHTML = codeResultHtml($('#vCode').value, showErrors); };
+$('#vCode').addEventListener('input', () => verify(false));
+$('#vCode').addEventListener('keydown', e => { if (e.key === 'Enter') verify(true); });
+$('#btnVerify').addEventListener('click', () => verify(true));
 
 /* ---------- Canvas ---------- */
 const cv = $('#range'), ctx = cv.getContext('2d');

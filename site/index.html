@@ -42,6 +42,20 @@ p { margin: 0; max-width: 32em; color: var(--ink-soft); }
 .sims a:hover { background: color-mix(in srgb, var(--accent) 90%, var(--ink)); }
 .sims a:active { transform: translateY(4px); box-shadow: 0 0 0 var(--accent-deep); }
 .sims a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+:root { --panel: #F7FAF8; --rule: #C3D1CD; --good: #137A4A; --good-bg: #DDF1E6; --bad: #BB3226; --bad-bg: #F8E0DC; }
+@media (prefers-color-scheme: dark) { :root { --panel: #12242A; --rule: #26424B; --good: #5BD69F; --good-bg: #123A2A; --bad: #FF7D70; --bad-bg: #44201C; } }
+.teacher { width: min(520px, 100%); margin-top: 18px; text-align: left; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 8px 14px; }
+.teacher summary { cursor: pointer; font-weight: 600; font-size: .9rem; color: var(--ink-soft); }
+.teacher-row { display: flex; gap: 8px; margin-top: 10px; }
+.teacher-row input { flex: 1; min-width: 0; font: 500 1rem "IBM Plex Mono", ui-monospace, monospace; text-transform: uppercase; padding: 8px 10px; border: 1.5px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); }
+.teacher-row button { font: 600 .95rem "IBM Plex Sans", system-ui, sans-serif; padding: 8px 14px; border-radius: 10px; border: 2px solid var(--ink); background: var(--panel); color: var(--ink); cursor: pointer; }
+.teacher input:focus-visible, .teacher button:focus-visible, .teacher summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#verifyOut:empty { display: none; }
+.vres { margin: 10px 0 4px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid; }
+.vres.ok { border-color: var(--good); background: var(--good-bg); }
+.vres.bad { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); font-weight: 600; }
+.vres b { display: block; color: var(--good); margin-bottom: 4px; }
+.vres ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: .92rem; }
 </style>
 </head>
 <body>
@@ -52,6 +66,21 @@ p { margin: 0; max-width: 32em; color: var(--ink-soft); }
     <li><a href="river-crossing/">River Crossing</a></li>
     <li><a href="projectile-motion/">Projectile Motion</a></li>
   </ul>
+  <details class="teacher">
+    <summary>Teacher: check a results code</summary>
+    <div class="teacher-row">
+      <input type="text" id="vCode" autocomplete="off" spellcheck="false" aria-label="Results code" placeholder="Paste a code from any sim">
+      <button type="button" id="btnVerify">Check</button>
+    </div>
+    <div id="verifyOut" aria-live="polite"></div>
+  </details>
 </main>
+<script src="codes.js"></script>
+<script>
+const verify = showErrors => { document.getElementById('verifyOut').innerHTML = codeResultHtml(document.getElementById('vCode').value, showErrors); };
+document.getElementById('vCode').addEventListener('input', () => verify(false));
+document.getElementById('vCode').addEventListener('keydown', e => { if (e.key === 'Enter') verify(true); });
+document.getElementById('btnVerify').addEventListener('click', () => verify(true));
+</script>
 </body>
 </html>

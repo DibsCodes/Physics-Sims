@@ -8,6 +8,14 @@ rm -rf dist
 mkdir -p dist
 cp -R site/. dist/
 
+# The results-code block must be identical in every sim and in site/codes.js (so any checker reads any sim's codes).
+for src in sims/*/*.html; do
+  if ! diff -q <(sed -n '/<results-code>/,/<\/results-code>/p' "$src") site/codes.js >/dev/null; then
+    echo "ERROR: the results-code block in $src differs from site/codes.js. Copy site/codes.js into it." >&2
+    exit 1
+  fi
+done
+
 for src in sims/*/*.html; do
   name="$(basename "$(dirname "$src")")"
   mkdir -p "dist/$name"
