@@ -8,8 +8,8 @@ Browser-based physics practice sims. Static HTML, no dependencies.
 
 ## Cloudflare (Workers, Connect to Git)
 
-- Build command: `bash build.sh`
-- Deploy command: `npx wrangler deploy` (reads `wrangler.jsonc`, which serves `dist/` as static assets)
+- Deploy command: `npx wrangler deploy`. It reads `wrangler.jsonc`, which runs `bash build.sh` first (its `build` step) and then serves `dist/` as static assets.
+- Build command: can be left empty (setting it to `bash build.sh` also works; the build just runs twice).
 
 ## Adding a sim
 
