@@ -99,6 +99,9 @@ input[type="text"], input[type="number"], input[type="date"] { font: 500 1rem va
 .btn-xl { font-size: 2rem; padding: 14px 56px; border-radius: 14px; box-shadow: 0 6px 0 var(--accent-deep); }
 .best-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .best-row:empty { display: none; }
+.skip-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; margin-top: -6px; }
+.skip-row > span { font-size: .85rem; color: var(--ink-soft); }
+.skip-row .btn small { font-weight: 500; color: var(--ink-soft); margin-left: 4px; }
 .badge { font: 600 .82rem var(--font-mono); padding: 4px 10px; border-radius: 99px; background: var(--panel); border: 1px solid var(--rule); }
 .how { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: min(820px, 100%); text-align: left; }
 .how li { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 10px 12px; display: grid; gap: 3px; align-content: start; }
@@ -175,7 +178,6 @@ input[type="text"], input[type="number"], input[type="date"] { font: 500 1rem va
 .chart-info { display: grid; gap: 8px; align-content: start; }
 .chart-head { display: flex; align-items: center; gap: 8px; }
 .chart-title { font: 800 1.05rem/1 var(--font-display); text-transform: uppercase; letter-spacing: .06em; }
-.cost { font-size: .7rem; font-weight: 700; color: var(--bad); }
 .x { margin-left: auto; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; font-size: 1.1rem; line-height: 1; }
 .seg { display: flex; border: 1.5px solid var(--ink); border-radius: 9px; overflow: hidden; width: max-content; max-width: 100%; }
 .seg button { font: 600 .8rem/1.2 var(--font-body); padding: 6px 10px; border: 0; background: var(--paper); color: var(--ink-soft); cursor: pointer; }
@@ -354,11 +356,16 @@ input[type="text"], input[type="number"], input[type="date"] { font: 500 1rem va
       <h1 class="display">Projectile <span>Motion</span></h1>
       <p class="tagline">Split the launch velocity, fire off cliffs, arc onto targets. Three cannonballs. Fifteen levels.</p>
       <button class="btn btn-go btn-xl" type="button" id="btnStart">Play</button>
+      <div class="skip-row">
+        <span>Skip to</span>
+        <button class="btn" type="button" data-start="6">Horizontal launches <small>level 6</small></button>
+        <button class="btn" type="button" data-start="9">Angled launches <small>level 9</small></button>
+      </div>
       <div class="best-row" id="bestRow"></div>
       <ol class="how">
         <li><b><i>1</i>Aim</b><span>Levels 1–5: components of <strong>v</strong>. 6–8: fire straight out from a cliff. 9–11: angled launch over level ground. 12–15: angled launches off cliffs and onto platforms. g = 10 m/s².</span></li>
         <li><b><i>2</i>Fire</b><span>Angle within 0.5°. Speed, landing and peak height within 1%. A miss costs a cannonball. Three misses ends the run.</span></li>
-        <li><b><i>3</i>Score</b><span>Later levels pay more. Solve fast for a speed bonus. First try +25%. The chart helper (levels 6–15) costs 30%.</span></li>
+        <li><b><i>3</i>Score</b><span>Later levels pay more. Solve fast for a speed bonus. First try +25%. The chart helper (levels 6–15) is free to use.</span></li>
       </ol>
       <details class="card teacher">
         <summary>Teacher: check a results code</summary>
@@ -378,7 +385,7 @@ input[type="text"], input[type="number"], input[type="date"] { font: 500 1rem va
         <canvas id="range" role="img" aria-label="Side view of the cannon, its launch velocity, and the target"></canvas>
         <div class="chart" id="chart" hidden>
           <div class="chart-info">
-            <div class="chart-head"><span class="chart-title">Chart helper</span><span class="cost">−30% pts this level</span><button type="button" class="x" id="chartClose" aria-label="Close chart helper">×</button></div>
+            <div class="chart-head"><span class="chart-title">Chart helper</span><button type="button" class="x" id="chartClose" aria-label="Close chart helper">×</button></div>
             <div class="seg" role="group" aria-label="Positive direction for y">
               <button type="button" id="dirDown" aria-pressed="true">Down is positive</button>
               <button type="button" id="dirUp" aria-pressed="false">Up is positive</button>
@@ -455,7 +462,7 @@ input[type="text"], input[type="number"], input[type="date"] { font: 500 1rem va
             </div>
           </div>
           <div class="launch-row">
-            <button class="btn btn-chart" type="button" id="btnChart" aria-expanded="false" aria-controls="chart" hidden>Chart helper<small id="btnChartCost">−30% pts</small></button>
+            <button class="btn btn-chart" type="button" id="btnChart" aria-expanded="false" aria-controls="chart" hidden>Chart helper</button>
             <button class="btn btn-go btn-fire" type="submit" id="btnFire">Fire</button>
           </div>
           <p class="error" id="formError" role="alert"></p>
@@ -766,14 +773,13 @@ function answerText(p, d = 1) {
 }
 
 /* ---------- Scoring (same as River Crossing) ---------- */
-const FIRST_TRY = 0.25, HELP_COST = 0.3;
+const FIRST_TRY = 0.25;
 const basePts = n => 100 + 50 * (n - 1);
 const parTime = n => (n <= 3 ? 90 : n <= 5 ? 120 : n <= 11 ? 180 : 240);
 const speedBonus = () => Math.round(basePts(state.q) * clamp(1 - state.aimTime / parTime(state.q), 0, 1));
 function award() {
   const base = basePts(state.q), speed = speedBonus(), first = state.tries === 1 ? Math.round(base * FIRST_TRY) : 0;
-  const sub = base + speed + first, help = state.helped ? Math.round(sub * HELP_COST) : 0;
-  return { base, speed, first, help, total: sub - help, secs: state.aimTime };
+  return { base, speed, first, total: base + speed + first, secs: state.aimTime };
 }
 
 /* ---------- State ---------- */
@@ -903,7 +909,6 @@ function renderChart() {
   const btn = $('#btnChart');
   btn.setAttribute('aria-expanded', String(open));
   btn.classList.toggle('used', state.helped);
-  $('#btnChartCost').textContent = state.helped ? 'used · −30%' : '−30% pts';
   $('#dirDown').setAttribute('aria-pressed', String(state.downPos));
   $('#dirUp').setAttribute('aria-pressed', String(!state.downPos));
   $('#yDir').textContent = `vertical · ${state.downPos ? '↓' : '↑'} is +`;
@@ -955,10 +960,12 @@ $('#btnChart').addEventListener('click', () => {
 $('#chartClose').addEventListener('click', () => { state.chartOpen = false; renderChart(); $('#btnChart').focus({ preventScroll: true }); });
 
 /* ---------- Flow ---------- */
-function startRun() {
-  Object.assign(state, { code: '', set: makeSet(), score: 0, lives: LIVES, shots: 0, log: [], helpUses: 0, startedAt: Date.now(), endedAt: 0 });
+// Runs start at level 1, or skip ahead to the horizontal (6) or angled (9) launches. The code prefix records where.
+const START_CODE = { 1: 'PM', 6: 'PH', 9: 'PA' };
+function startRun(from = 1) {
+  Object.assign(state, { code: '', set: makeSet(), startLevel: from, score: 0, lives: LIVES, shots: 0, log: [], helpUses: 0, startedAt: Date.now(), endedAt: 0 });
   showScreen('play');
-  newQuestion(1);
+  newQuestion(from);
 }
 function newQuestion(n) {
   closePop();
@@ -1026,7 +1033,6 @@ function showPop(r, pts) {
   if (r.ok) {
     const rows = [[`Level ${p.n} cleared`, `+${pts.base}`, ''], [`Speed bonus (${mmss(pts.secs)})`, `+${pts.speed}`, '']];
     if (pts.first) rows.push(['First try', `+${pts.first}`, '']);
-    if (pts.help) rows.push(['Chart helper', `−${pts.help}`, 'minus']);
     html = `<div class="pop-kicker">Level ${p.n} of ${N_Q} · ${labelOf(p)}</div>
       <h2 class="pop-title" id="popTitle">${last ? 'Gauntlet cleared!' : pick(WIN_WORDS)}</h2>
       <div class="pop-points">+<span id="popCount">0</span><small>pts</small></div>
@@ -1121,6 +1127,11 @@ const CODE_ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE_FORMATS = {
   PM: { name: 'Projectile Motion', levels: 15, salt: 'pm-code-v1', seed: 0x5bd1,
     fields: [['level', 5], ['won', 1], ['score', 15], ['day', 12], ['chart', 4], ['mins', 7], ['tag', 9]] },
+  // Projectile Motion runs that skipped ahead: PH = started at level 6 (horizontal), PA = started at level 9 (angled)
+  PH: { name: 'Projectile Motion', levels: 15, start: 6, salt: 'ph-code-v1', seed: 0x6c2e,
+    fields: [['level', 5], ['won', 1], ['score', 15], ['day', 12], ['chart', 4], ['mins', 7], ['tag', 9]] },
+  PA: { name: 'Projectile Motion', levels: 15, start: 9, salt: 'pa-code-v1', seed: 0x7e43,
+    fields: [['level', 5], ['won', 1], ['score', 15], ['day', 12], ['chart', 4], ['mins', 7], ['tag', 9]] },
   RC: { name: 'River Crossing Gauntlet', levels: 0, salt: 'rc-code-v1', seed: 0x3a97,
     fields: [['level', 6], ['score', 17], ['day', 12], ['chart', 4], ['mins', 7], ['tag', 7]] },
 };
@@ -1153,7 +1164,7 @@ function readCode(str) {
     if (n >= 2 ** total) continue;
     const o = { key, fmt };
     for (const [k, bits] of fmt.fields) { o[k] = n % 2 ** bits; n = Math.floor(n / 2 ** bits); }
-    if (o.level < 1 || (fmt.levels && o.level > fmt.levels)) continue;
+    if (o.level < (fmt.start || 1) || (fmt.levels && o.level > fmt.levels)) continue;
     return o;
   }
   return null;
@@ -1166,8 +1177,10 @@ function codeResultHtml(raw, showErrors) {
   const num = x => Number(x).toLocaleString('en-US');
   const max = n => (k => o[k] === 2 ** o.fmt.fields.find(f => f[0] === k)[1] - 1)(n);
   const date = new Date(CODE_EPOCH + o.day * CODE_DAY).toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  const from = o.fmt.start || 1;
   const rows = [
-    o.won ? `Cleared all ${o.fmt.levels} levels` : `Reached level ${o.level}${o.fmt.levels ? ` of ${o.fmt.levels}` : ''} (cleared ${o.level - 1})`,
+    ...(from > 1 ? [`Skipped ahead: started at level ${from}`] : []),
+    o.won ? (from > 1 ? `Cleared levels ${from}–${o.fmt.levels}` : `Cleared all ${o.fmt.levels} levels`) : `Reached level ${o.level}${o.fmt.levels ? ` of ${o.fmt.levels}` : ''} (cleared ${o.level - from})`,
     `Score: ${num(o.score)}${max('score') ? '+' : ''}`,
     `Chart helper used: ${o.chart}${max('chart') ? '+' : ''} time${o.chart === 1 ? '' : 's'}`,
     `Time playing: ${max('mins') ? '2+ hours' : `${o.mins} min`}`,
@@ -1177,12 +1190,13 @@ function codeResultHtml(raw, showErrors) {
 }
 /* </results-code> */
 const clearedCount = () => state.log.filter(e => e.cleared).length;
+const wonRun = () => state.log.some(e => e.n === N_Q && e.cleared);
 
 function endRun() {
   closePop();
   state.endedAt = Date.now();
-  state.code = makeCode('PM', {
-    level: state.q, won: clearedCount() === N_Q ? 1 : 0, score: state.score, day: codeDay(new Date(state.endedAt)),
+  state.code = makeCode(START_CODE[state.startLevel] || 'PM', {
+    level: state.q, won: wonRun() ? 1 : 0, score: state.score, day: codeDay(new Date(state.endedAt)),
     chart: state.helpUses, mins: Math.round((state.endedAt - state.startedAt) / 60000),
   });
   store.set('pm-best', String(Math.max(+(store.get('pm-best') || 0), state.q)));
@@ -1191,12 +1205,12 @@ function endRun() {
   renderEnd();
 }
 function renderEnd() {
-  const lvl = state.q, cleared = clearedCount(), won = cleared === N_Q;
+  const lvl = state.q, cleared = clearedCount(), won = wonRun(), from = state.startLevel || 1;
   $('#eKicker').textContent = won ? 'Gauntlet cleared!' : 'Game over';
   $('#eLevel').textContent = lvl;
   $('#eScore').textContent = fmtInt(state.score);
   $('#eSummary').textContent = won
-    ? (state.lives === LIVES ? `All ${N_Q} levels without losing a cannonball. Clean sweep!` : `All ${N_Q} levels cleared with ${state.lives} cannonball${state.lives === 1 ? '' : 's'} to spare.`)
+    ? (state.lives === LIVES ? `${from > 1 ? `Levels ${from}–${N_Q}` : `All ${N_Q} levels`} without losing a cannonball. Clean sweep!` : `${from > 1 ? `Levels ${from}–${N_Q}` : `All ${N_Q} levels`} cleared with ${state.lives} cannonball${state.lives === 1 ? '' : 's'} to spare.`)
     : cleared === 0 ? 'Every gunner starts somewhere. Play again!' : `Cleared ${cleared} level${cleared === 1 ? '' : 's'} before running out of cannonballs.`;
   $('#eCode').value = state.code;
   $('#copyMsg').textContent = 'Paste it wherever your teacher asked.';
@@ -1219,7 +1233,8 @@ $('#btnCopy').addEventListener('click', () => {
 });
 $('#eCode').addEventListener('focus', e => e.target.select());
 $('#btnAgain').addEventListener('click', () => { showScreen('start'); renderBest(); $('#btnStart').focus(); });
-$('#btnStart').addEventListener('click', startRun);
+$('#btnStart').addEventListener('click', () => startRun(1));
+document.querySelectorAll('[data-start]').forEach(b => b.addEventListener('click', () => startRun(+b.dataset.start)));
 $('#controls').addEventListener('submit', fire);
 
 // Teacher check: paste a code (from either sim), see the result.
